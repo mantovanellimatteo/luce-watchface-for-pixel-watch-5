@@ -69,20 +69,24 @@ L'arco a sinistra è la batteria, quello a destra i passi. Le complicazioni iniz
 
 Serve un orologio con Wear OS 6 o successivo. La watchface è disegnata e provata su Pixel Watch 5.
 
-1. Installa Android SDK (build-tools 36.0.0 e platform android-36), Java e `adb`.
-2. Compila il pacchetto:
+1. Scarica `luce.apk` dall'[ultima release](https://github.com/mantovanellimatteo/luce-watchface-for-pixel-watch-5/releases/latest).
+2. Attiva **Debug wireless** sull'orologio, collegalo al computer con `adb` e installa:
 
    ```bash
-   ./build.sh
+   adb install -r luce.apk
    ```
 
-3. Attiva **Debug wireless** sull'orologio, collegalo con `adb` e installa:
+3. Tieni premuto sul quadrante, scegli **Luce** e apri la personalizzazione.
 
-   ```bash
-   adb install -r build/luce.apk
-   ```
+### Compilarla da sé
 
-4. Tieni premuto sul quadrante, scegli **Luce** e apri la personalizzazione.
+Servono Android SDK (build-tools 36.0.0 e platform android-36) e Java. Il pacchetto viene creato in `build/luce.apk`:
+
+```bash
+./build.sh
+```
+
+Un pacchetto compilato da te ha una firma diversa: per passare dall'uno all'altro va prima disinstallata la versione presente.
 
 ## Modificarla
 
