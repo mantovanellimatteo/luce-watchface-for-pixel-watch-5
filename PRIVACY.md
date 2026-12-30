@@ -2,7 +2,7 @@
 
 Ultimo aggiornamento: 30 dicembre 2026
 
-Luce è un quadrante per orologi Wear OS (pacchetto `dev.trama.luce`), pubblicato dall'autore del progetto [Luce su GitHub](https://github.com/mantovanellimatteo/luce-watchface-for-pixel-watch-5).
+Luce è un quadrante per orologi Wear OS (pacchetto `io.github.mantovanellimatteo.luce`), pubblicato dall'autore del progetto [Luce su GitHub](https://github.com/mantovanellimatteo/luce-watchface-for-pixel-watch-5).
 
 - **Dati raccolti:** nessuno. Luce non raccoglie, non salva e non condivide dati personali.
 - **Come funziona:** Luce contiene solo immagini e una descrizione del quadrante. Non contiene codice, non chiede autorizzazioni e non si collega a internet.
@@ -14,7 +14,7 @@ Luce è un quadrante per orologi Wear OS (pacchetto `dev.trama.luce`), pubblicat
 
 Last updated: 30 December 2026
 
-Luce is a watch face for Wear OS (package `dev.trama.luce`), published by the author of the [Luce project on GitHub](https://github.com/mantovanellimatteo/luce-watchface-for-pixel-watch-5).
+Luce is a watch face for Wear OS (package `io.github.mantovanellimatteo.luce`), published by the author of the [Luce project on GitHub](https://github.com/mantovanellimatteo/luce-watchface-for-pixel-watch-5).
 
 - **Data collected:** none. Luce does not collect, store or share personal data.
 - **How it works:** Luce contains only images and a description of the watch face. It has no code, requests no permissions and does not connect to the internet.

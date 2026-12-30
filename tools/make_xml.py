@@ -25,6 +25,10 @@ def weave(res):
 def choose(cid, **options):
     return f'<ListConfiguration id="{cid}">' + "".join(f'<ListOption id="{k}">{v}</ListOption>' for k, v in options.items()) + '</ListConfiguration>'
 
+def effects(luce, rugiada):
+    """Dove Niente e Seta coincidono (archi e complicazioni) si usa la stessa versione liscia."""
+    return choose("effect", none=luce, rugiada=rugiada, silk=luce)
+
 def group(name, body, size=450, attrs=""):
     return f'<Group name="{name}" x="0" y="0" width="{size}" height="{size}"{attrs}>{body}</Group>'
 
@@ -32,7 +36,7 @@ def picture(res, tint="", alpha=255, size=450, inner=""):
     t = f' tintColor="{tint}"' if tint else ""
     return f'<PartImage x="0" y="0" width="{size}" height="{size}" {PIV} alpha="{alpha}"{t}>{inner}<Image resource="{res}" /></PartImage>'
 
-# --- luce fluida: la trama resta ferma, sotto scorrono i colori ---
+# --- luce fluida: il disegno resta fermo, sotto scorrono i colori ---
 AX, AY = "(clamp([ACCELEROMETER_X], -9.8, 9.8) * 6)", "(clamp([ACCELEROMETER_Y], -7, 9.8) * 6 - 20)"   # X > 0: lato sinistro in basso; Y > 0: ore 6 in basso; -20: polso in posizione di lettura
 def pour(res, size, tint, alpha, x="", y="", angle="", blend="", cx=225, cy=225):
     g = f'<Gyro x="{x}" y="{y}" angle="{angle}" />' if x else ""
@@ -43,13 +47,13 @@ def drops(top, low, alpha):
     return (pour("blob", 300, top, alpha, f"-2.2 * {AX}", f"1.7 * {AY}", f"1.5 * {AX}", SCREEN, 200, 190)
             + pour("blob", 300, low, alpha, f"-1.1 * {AX} + 1.3 * {AY}", f"1.0 * {AY} + 1.5 * {AX}", f"-1.2 * {AX}", SCREEN, 255, 265))
 def lights(top, low, alpha, drop=150):
-    """I colori sotto la trama. In Eco sono fermi; in Fluido scivolano verso il lato basso, ognuno col suo passo."""
+    """I colori sotto il disegno. In Eco sono fermi; in Fluido scivolano verso il lato basso, ognuno col suo passo."""
     eco = pour("under_top", 640, top, alpha) + pour("under_low", 640, low, alpha, blend=SCREEN)
     fluid = (pour("under_top", 640, top, alpha, f"-0.8 * {AX}", f"0.7 * {AY}", f"-0.8 * {AX}")
              + pour("under_low", 640, low, alpha, f"-1.4 * {AX}", f"1.3 * {AY}", f"-0.4 * {AX} + 0.4 * {AY}", SCREEN) + drops(top, low, drop))
     return choose("motion", eco=group("sea_eco", eco), fluid=group("sea_fluid", fluid))
 def through(res, body, alpha):
-    """Lascia passare le luci solo dove c'e' la trama (maschera)."""
+    """Lascia passare le luci solo attraverso il disegno (maschera)."""
     m = f'<PartImage {FULL} {PIV} renderMode="MASK"><Image resource="{res}" /></PartImage>'
     return group("through_" + res, body + m, attrs=f' alpha="{alpha}"')
 
@@ -77,14 +81,14 @@ BOX = 'x="0" y="0" width="84" height="84"'
 track = lambda: arc((42, 42), 32, -135, 135, 2.2, TRACK)
 labels = lambda v, l: text(12, 25, 60, 31, 24, WHITE, v, "NORMAL") + text(12, 60, 60, 18, 13.5, SOFT, l, "NORMAL")
 def gauge(frac, color, value, label):
-    """Arco da 270 gradi in un riquadro 84x84: continuo per Luce, a trattini per Trama."""
+    """Arco da 270 gradi in un riquadro 84x84: continuo per Luce, a gocce per Rugiada."""
     end = f"-135 + 270 * {frac}"
-    cut = f"-135 + 18 * round(15 * {frac})"
+    cut = f"-135 + 270 / 17 * round(17 * {frac})"
     luce = f'''<PartDraw {BOX}>{track()}{arc((42, 42), 32, -135, 135, 4.8, color, ("endAngle", end))}{arc((42, 42), 32, -139, 135, 5, "#FF000000", None, UP)}</PartDraw>
       {tip(42, 42, 32, "(" + end + ")", color, 84, 84)}'''
-    trama = picture("gauge_dash", color, 255, 84) + cover((42, 42), 32, 13, 84, -135, 135, ("startAngle", cut)) + picture("gauge_dash", SOFT, 70, 84)
-    return group("arc", choose("effect", luce=group("arc_luce", luce, 84), trama=group("arc_trama", trama, 84)), 84) + labels(value, label)
-empty_gauge = lambda: group("arc", choose("effect", luce=f"<PartDraw {BOX}>{track()}</PartDraw>", trama=picture("gauge_dash", SOFT, 70, 84)), 84)
+    rugiada = picture("gauge_dots", color, 255, 84) + cover((42, 42), 32, 13, 84, -135, 135, ("startAngle", cut)) + picture("gauge_dots", SOFT, 70, 84)
+    return group("arc", effects(group("arc_luce", luce, 84), group("arc_rugiada", rugiada, 84)), 84) + labels(value, label)
+empty_gauge = lambda: group("arc", effects(f"<PartDraw {BOX}>{track()}</PartDraw>", picture("gauge_dots", SOFT, 70, 84)), 84)
 
 def cover(c, r, w, size, a0, a1, moving):
     """Nero che nasconde i trattini non ancora raggiunti."""
@@ -158,20 +162,21 @@ def ignite(name, colors, pale, bloom, core):
     return group(name, through("silk_bloom", colors, bloom) + through("silk_core", pale, core))
 def rays(low, top, drop=110):
     return rot("glow_hour", H, low) + rot("glow_minute", M, top, SCREEN) + choose("motion", fluid=group("drops", drops(top, low, drop)))
-light_luce = (BLACK + rays(C(0), C(1))
-              + choose("silk", on=weave("silk_a")) + choose("silk", on=weave("silk_b"))
-              + choose("silk", on=ignite("lit_hands", rays(C(0), C(1)), rays(C(2), C(2)), 215, 230)) + shadow("#FF000000")
-              + choose("silk", on=group("silk_shade", UNLIT)))     # Seta al buio: bianca, quasi trasparente
-light_trama = (BLACK + rot("dash_hour", H, C(0)) + rot("dash_minute", M, C(1)) + shadow("#FF000000") + picture("dash_ab", C(3), 46)
-               + choose("motion", fluid=group("flow", through("dash_ab", lights(C(1), C(0), 255), 100))))
+light_none = BLACK + rays(C(0), C(1)) + shadow("#FF000000")
+light_silk = (BLACK + rays(C(0), C(1)) + weave("silk_a") + weave("silk_b")
+              + ignite("lit_hands", rays(C(0), C(1)), rays(C(2), C(2)), 215, 230) + shadow("#FF000000") + UNLIT)     # Seta al buio: bianca, quasi trasparente
+def drops_lit(name, colors, pale):
+    """Gocce accese dalla luce, ognuna con il suo riflesso chiaro."""
+    return group(name, through("dew", colors, 255) + through("dew_shine", pale, 200))
+light_rugiada = (BLACK + group("dew_mist", rays(C(0), C(1)), attrs=' alpha="75"') + drops_lit("dew_hands", rays(C(0), C(1)) + rays(C(0), C(1)), rays(C(2), C(2)))
+                 + shadow("#FF000000") + picture("dew", "#FFFFFFFF", 28))
 def under(mesh, top, low, alpha, veil):
     """Digitale: le luci sotto un velo traforato (onde o trattini), che resta fermo."""
     return BLACK + lights(top, low, alpha) + picture(mesh, "", veil) + picture("rim")
-bare = BLACK + lights(C(1), C(0), 150, 90) + picture("rim")                          # Luce digitale senza Seta
-under_luce = choose("silk", on=group("silk_on", under("waves", C(1), C(0), 255, 140) + UNLIT
-                    + ignite("lit_sea", lights(C(1), C(0), 255), lights(C(2), C(2), 255), 180, 185)), off=group("silk_off", bare))
-under_trama = under("mesh", C(4), C(0), 225, 255)
-light = choose("effect", luce=group("light_luce", light_luce), trama=group("light_trama", light_trama))
+under_none = BLACK + lights(C(1), C(0), 150, 90) + picture("rim")
+under_silk = under("waves", C(1), C(0), 255, 140) + UNLIT + ignite("lit_sea", lights(C(1), C(0), 255), lights(C(2), C(2), 255), 180, 185)
+under_rugiada = under("dew_veil", C(1), C(0), 255, 225) + picture("dew", "#FFFFFFFF", 26) + through("dew_shine", lights(C(2), C(2), 255), 190)
+light = choose("effect", none=group("light_none", light_none), rugiada=group("light_rugiada", light_rugiada), silk=group("light_silk", light_silk))
 hands = rot("hand_hour", H, w=80) + rot("hand_minute", M, w=80)
 digits = group("digits", clock("d", C(2)))
 glow = group("glow", halo(C(2)))
@@ -185,8 +190,8 @@ edge_luce = f'''<PartDraw {FULL}>{arc((225, 225), 215, 190, 350, 2.4, TRACK)}{ar
       {arc((225, 225), 215, 10, 170, 6, C(1), ("startAngle", f"170 - 160 * {STEP}"))}
       {arc((225, 225), 215, 188, 350, 7, "#FF000000", None, UP)}{arc((225, 225), 215, 10, 172, 7, "#FF000000", None, DOWN)}</PartDraw>
     {tip(225, 225, 215, f"(190 + 160 * {BAT})", C(4), 450, 450)}{tip(225, 225, 215, f"(170 - 160 * {STEP})", C(1), 450, 450)}'''
-CUT = lambda v: f"160 / 26 * round(26 * {v})"
-edge_trama = (picture("edge_left", C(4)) + picture("edge_right", C(1))
+CUT = lambda v: f"160 / 34 * round(34 * {v})"
+edge_rugiada = (picture("edge_left", C(4)) + picture("edge_right", C(1))
               + cover((225, 225), 213, 20, 450, 190, 350, ("startAngle", f"190 + {CUT(BAT)}")) + cover((225, 225), 213, 20, 450, 10, 170, ("endAngle", f"170 - {CUT(STEP)}"))
               + picture("edge_left", SOFT, 60) + picture("edge_right", SOFT, 60))
 HUB = lambda c: f'<PartImage x="213" y="213" width="24" height="24" tintColor="{c}"><Image resource="hub" /></PartImage>'
@@ -198,7 +203,7 @@ def second(res, w, tint=C(4)):
 def seconds(*hs):
     return f'<AnalogClock {FULL}><Variant mode="AMBIENT" target="alpha" value="0" />{"".join(hs)}</AnalogClock>'
 
-sweep = choose("effect", luce=seconds(second("hand_second", 12)), trama=seconds(second("dash_second", 450), second("hand_second", 12)))
+sweep = seconds(second("hand_second", 12))
 
 xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <WatchFace width="450" height="450" clipShape="CIRCLE">
@@ -207,11 +212,8 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
     <ColorConfiguration id="palette" displayName="palette" defaultValue="canyon">
       {palettes}
     </ColorConfiguration>
-    <ListConfiguration id="effect" displayName="effect" defaultValue="luce">
-      <ListOption id="luce" displayName="effect_luce" icon="opt_effect_luce" /><ListOption id="trama" displayName="effect_trama" icon="opt_effect_trama" />
-    </ListConfiguration>
-    <ListConfiguration id="silk" displayName="silk" defaultValue="on">
-      <ListOption id="on" displayName="silk_on" icon="opt_silk_on" /><ListOption id="off" displayName="silk_off" icon="opt_silk_off" />
+    <ListConfiguration id="effect" displayName="effect" defaultValue="silk">
+      <ListOption id="none" displayName="effect_none" icon="opt_effect_none" /><ListOption id="rugiada" displayName="effect_rugiada" icon="opt_effect_rugiada" /><ListOption id="silk" displayName="effect_silk" icon="opt_effect_silk" />
     </ListConfiguration>
     <ListConfiguration id="layout" displayName="layout" defaultValue="mixed">
       <ListOption id="mixed" displayName="layout_mixed" icon="opt_layout_mixed" /><ListOption id="analog" displayName="layout_analog" icon="opt_layout_analog" /><ListOption id="digital" displayName="layout_digital" icon="opt_layout_digital" />
@@ -228,12 +230,12 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   <Group name="interactive" {FULL}>
     <Variant mode="AMBIENT" target="alpha" value="0" />
     <Group name="light" {FULL} {PIV}>{SPIN}<Reference name="wake" source="angle" defaultValue="0" />
-      {choose("layout", mixed=group("light_mixed", light), analog=group("light_analog", light), digital=group("light_digital", choose("effect", luce=group("under_luce", under_luce), trama=group("under_trama", under_trama))))}</Group>
+      {choose("layout", mixed=group("light_mixed", light), analog=group("light_analog", light), digital=group("light_digital", choose("effect", none=group("under_none", under_none), rugiada=group("under_rugiada", under_rugiada), silk=group("under_silk", under_silk))))}</Group>
     <Group name="hands" {FULL} {PIV}>{SPIN}{choose("layout", mixed=group("hands_mixed", hands), analog=group("hands_analog", hands))}</Group>
-    {choose("effect", luce=group("glow_luce", choose("layout", digital=glow)), trama=group("glow_trama", choose("layout", digital=group("glow_color", halo(C(1))))))}
-    {choose("layout", mixed=two_tone, digital=group("digits_digital", choose("effect", luce=digits, trama=group("digits_trama", clock("d", C(1))))), analog=group("analog", analog))}
+    {choose("layout", digital=glow)}
+    {choose("layout", mixed=two_tone, digital=digits, analog=group("analog", analog))}
     {choose("layout", mixed=group("batons", batons, attrs=f" {PIV}").replace(">", ">" + SPIN, 1))}
-    {choose("effect", luce=group("edge_luce", edge_luce), trama=group("edge_trama", edge_trama))}
+    {effects(group("edge_luce", edge_luce), group("edge_rugiada", edge_rugiada))}
     {date(WHITE)}
   </Group>
   {side(0, 12, "slot_left", FIT, "SHORT_TEXT", "HEART_RATE", "SHORT_TEXT", C(1))}

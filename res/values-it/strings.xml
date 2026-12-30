@@ -16,8 +16,7 @@
     <string name="palette_sage">Salvia</string>
     <string name="palette_cream">Crema</string>
     <string name="effect">Effetto</string>
-    <string name="effect_luce">Luce</string>
-    <string name="effect_trama">Trama</string>
+    <string name="effect_rugiada">Rugiada</string>
     <string name="layout">Layout</string>
     <string name="layout_mixed">Misto</string>
     <string name="layout_analog">Analogico</string>
@@ -28,7 +27,6 @@
     <string name="font_tilt">Tilt Neon</string>
     <string name="font_unbounded">Unbounded</string>
     <string name="font_nunito_solid">Nunito pieno</string>
-    <string name="silk">Seta</string>
-    <string name="silk_on">Attiva</string>
-    <string name="silk_off">Disattivata</string>
+    <string name="effect_none">Niente</string>
+    <string name="effect_silk">Seta</string>
 </resources>

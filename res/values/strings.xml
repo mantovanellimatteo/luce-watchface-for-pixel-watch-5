@@ -16,8 +16,7 @@
     <string name="palette_sage">Sage</string>
     <string name="palette_cream">Cream</string>
     <string name="effect">Effect</string>
-    <string name="effect_luce">Light</string>
-    <string name="effect_trama">Weave</string>
+    <string name="effect_rugiada">Dew</string>
     <string name="layout">Layout</string>
     <string name="layout_mixed">Mixed</string>
     <string name="layout_analog">Analogue</string>
@@ -28,7 +27,6 @@
     <string name="font_tilt">Tilt Neon</string>
     <string name="font_unbounded">Unbounded</string>
     <string name="font_nunito_solid">Nunito solid</string>
-    <string name="silk">Silk</string>
-    <string name="silk_on">On</string>
-    <string name="silk_off">Off</string>
+    <string name="effect_none">None</string>
+    <string name="effect_silk">Silk</string>
 </resources>

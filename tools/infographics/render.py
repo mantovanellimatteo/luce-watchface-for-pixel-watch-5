@@ -107,27 +107,22 @@ FONTS5 = (("rubik", "Rubik"), ("nunito", "Nunito"), ("nunito_solid", "Nunito pie
 def hero():
     stage((0, -11.5, 2.5), (0, 0, 2.2), 48)
     text("Luce", (0, 2.6, 4.0), 2.1, "title", emit=.7, depth=.09); text("Watchface for Pixel Watch 5", (0, -2.4, .12), .36, "text", "FFE3EC", .75, .04)
-    watch(F("trama", "digital", "nunito_solid"), (-3.35, .5, 1.72), -24, 6); watch(F("luce"), (0, -1.2, 1.78), 0, 9, 0, 1.08); watch(F("luce", "digital"), (3.35, .5, 1.72), 24, 6)
+    watch(F("rugiada", "digital", "nunito_solid"), (-3.35, .5, 1.72), -24, 6); watch(F("silk"), (0, -1.2, 1.78), 0, 9, 0, 1.08); watch(F("silk", "digital"), (3.35, .5, 1.72), 24, 6)
 
 def effetti():
-    stage((0, -11.5, 2.5), (0, 0, 2.38), 48); title("Due effetti", "Riflessi colorati o segmenti", 4.75)
-    for x, e, n, d in ((-2.6, "luce", "Luce", "Riflessi colorati su fili di seta"), (2.6, "trama", "Trama", "Segmenti che si accendono di colore")):
-        watch(F(e), (x, 0, 2.15), -x * 6, 8, 0, 1.22); caption(x, n, d, .42)
-
-def seta():
-    stage((0, -11.5, 2.5), (0, 0, 2.38), 48); title("Seta", "Fili che si accendono dove passa la luce", 4.75)
-    for x, f, n, d in ((-2.6, F("luce", "digital"), "Attiva", "Più viva dove i fili si incrociano"), (2.6, "seta_off", "Disattivata", "Solo il bagliore")):
-        watch(f, (x, 0, 2.15), -x * 6, 8, 0, 1.22); caption(x, n, d, .42)
+    stage((0, -12.2, 2.5), (0, 0, 2.4), 48); title("Tre effetti", "Che cosa incontra la luce", 4.75)
+    for x, e, n, d in ((-3.7, "none", "Niente", "Solo il bagliore"), (0, "rugiada", "Rugiada", "Gocce che si accendono"), (3.7, "silk", "Seta", "Fili più vivi agli incroci")):
+        watch(F(e, "digital"), (x, -.5 if x == 0 else .2, 2.05), -x * 5, 8, 0, 1.12); caption(x, n, d)
 
 def layout():
     stage((0, -12.2, 2.5), (0, 0, 2.4), 48); title("Tre layout", "Lancette, cifre o entrambe", 4.75)
     for x, l, n, d in ((-3.7, "mixed", "Misto", "Lancette e cifre"), (0, "analog", "Analogico", "Solo lancette"), (3.7, "digital", "Digitale", "Solo cifre")):
-        watch(F("trama", l), (x, -.5 if x == 0 else .2, 2.05), -x * 5, 8, 0, 1.12); caption(x, n, d)
+        watch(F("rugiada", l), (x, -.5 if x == 0 else .2, 2.05), -x * 5, 8, 0, 1.12); caption(x, n, d)
 
 def font():
     stage((0, -13, 2.5), (0, 0, 2.4), 48); title("Cinque font", "Cifre a contorno oppure piene", 4.75)
     for i, (f, n) in enumerate(FONTS5):
-        x = (i - 2) * 2.35; watch(F("luce", "digital", f), (x, .3 * abs(i - 2), 1.95), -x * 5, 8, 0, .92); caption(x, n, size=.3)
+        x = (i - 2) * 2.35; watch(F("silk", "digital", f), (x, .3 * abs(i - 2), 1.95), -x * 5, 8, 0, .92); caption(x, n, size=.3)
 
 def swatch(k, h, m, loc, slope, size=1.):
     """Pastiglia tonda bombata con le due luci della palette."""
@@ -141,7 +136,7 @@ def swatch(k, h, m, loc, slope, size=1.):
 
 def palette():
     stage((0, -11.5, 3.1), (0, 0, 2.45), 48, "9A6BFF", PINK); title("Sette palette", "Due luci per ogni colore", 4.75)
-    watch(F("luce"), (-3.3, -.3, 2.05), 14, 8, 0, 1.3)
+    watch(F("silk"), (-3.3, -.3, 2.05), 14, 8, 0, 1.3)
     for i, (k, h, m, *_ ) in enumerate(PALETTES):
         row = i >= 4; x = (-.35 + 1.5 * i) if not row else (.4 + 1.5 * (i - 4)); z = 2.75 if not row else 1.05; y = -.2 if not row else -.9
         swatch(k, h, m, (x, y, z), x / 11.5)
@@ -149,7 +144,7 @@ def palette():
 
 def movimento():
     stage((0, -12.2, 2.5), (0, 0, 2.4), 48); title("Eco, Fluido e always-on", "Pensata per consumare poco", 4.75, size=.62)
-    for x, f, n, d, r in ((-3.7, F("luce", "digital"), "Eco", "Immagine ferma a riposo", 0), (0, "fluid_digital", "Fluido", "I colori scorrono con il polso", -32), (3.7, "aod_digital", "Always-on", "Solo contorni, anti burn-in", 0)):
+    for x, f, n, d, r in ((-3.7, F("silk", "digital"), "Eco", "Immagine ferma a riposo", 0), (0, "fluid_digital", "Fluido", "I colori scorrono con il polso", -32), (3.7, "aod_digital", "Always-on", "Solo contorni, anti burn-in", 0)):
         watch(f, (x, -.5 if x == 0 else .2, 2.05), -x * 5, 8, r, 1.12); caption(x, n, d)
 
 def livelli():
@@ -164,7 +159,7 @@ def livelli():
         caption(x, n, size=.25, y=-2)
 
 def combinazioni(effect, name):
-    stage((0, -14.5, 3.6), (0, 0, 3.25), 46, wall=5); title("Combinazioni " + name, "Sopra il layout Misto, sotto il Digitale", 6.15, 1.6, .66)
+    stage((0, -14.5, 3.6), (0, 0, 3.25), 46, wall=5); title("Effetto " + name, "Sopra il layout Misto, sotto il Digitale", 6.15, 1.6, .66)
     caption(-4.85, "Analogico", size=.3, y=-1, z=1.2, dist=14.5); watch(F(effect, "analog"), (-4.85, -.2, 3.05), 12, 6, 0, 1.3, False)
     for r, (l, n) in enumerate((("mixed", "Misto"), ("digital", "Digitale"))):
         for i, (f, m) in enumerate(FONTS5):
@@ -176,10 +171,10 @@ def telegram():
     stage((0, -15, 5.3), (0, 0, 5.3), 56, wall=5, power=1.5)
     light((-7, 3.2, 6), (-3, 5, 8), 260, 3, ORANGE); light((7, 3.2, 6), (3, 5, 8), 260, 3, PINK)
     text("Luce", (0, 0, 9.35), 1.75, "title", emit=.75, depth=.08); text("Luce che accende fili di seta", (0, 0, 8.72), .44, "text", "FFE3EC", .8, .04)
-    watch("trama_digital_solid_cyan", (-3.2, 1.6, 5.75), -20, 4, 0, 1.3); watch("luce_digital_tilt_lime", (3.2, 1.6, 5.75), 20, 4, 0, 1.3)
-    watch(F("luce"), (0, -.6, 5.6), 0, 4, 0, 1.75)
+    watch("rugiada_digital_solid_cyan", (-3.2, 1.6, 5.75), -20, 4, 0, 1.3); watch("silk_digital_tilt_lime", (3.2, 1.6, 5.75), 20, 4, 0, 1.3)
+    watch(F("silk"), (0, -.6, 5.6), 0, 4, 0, 1.75)
     for i, (k, h, m, *_ ) in enumerate(PALETTES): swatch(k, h, m, ((i - 3) * .98, -1.6, 2.98), (i - 3) * .98 / 15, .62)
-    for x, n, d in ((-2.75, "33 stili", "effetti, seta, layout, font"), (0, "7 colori", "due luci ciascuno"), (2.75, "Modalità Eco", "ferma a riposo")):
+    for x, n, d in ((-2.75, "33 stili", "effetti, layout, font"), (0, "7 colori", "due luci ciascuno"), (2.75, "Modalità Eco", "ferma a riposo")):
         text(n, (x, -1.6, 1.88), .5, emit=.8, depth=.04); text(d, (x, -1.6, 1.5), .27, "text", "F2DCE5", .8, .03)
     text("Gratis su GitHub per Pixel Watch 5", (0, -1.6, .72), .39, "label", "FFB3CF", .85, .04)
 
@@ -187,10 +182,10 @@ def play():
     """Immagine in evidenza del Play Store, 1024x500."""
     r = bpy.context.scene.render; r.resolution_x, r.resolution_y = 1024, 500
     stage((0, -11.5, 2.5), (0, 0, 2.3), 50); text("Luce", (-3.15, 0, 1.95), 1.6, "title", emit=.75, depth=.08)
-    watch(F("luce", "digital"), (4.3, 1.2, 2.2), 22, 6, 0, 1.15); watch(F("luce"), (1.45, -.6, 2.2), 6, 7, 0, 1.45)
+    watch(F("silk", "digital"), (4.3, 1.2, 2.2), 22, 6, 0, 1.15); watch(F("silk"), (1.45, -.6, 2.2), 6, 7, 0, 1.45)
 
-SCENES = dict(play=play, telegram=telegram, hero=hero, effetti=effetti, seta=seta, layout=layout, font=font, palette=palette, movimento=movimento, livelli=livelli,
-              combinazioni_luce=lambda: combinazioni("luce", "Luce"), combinazioni_trama=lambda: combinazioni("trama", "Trama"))
+SCENES = dict(play=play, telegram=telegram, hero=hero, effetti=effetti, layout=layout, font=font, palette=palette, movimento=movimento, livelli=livelli,
+              combinazioni_niente=lambda: combinazioni("none", "Niente"), combinazioni_seta=lambda: combinazioni("silk", "Seta"), combinazioni_rugiada=lambda: combinazioni("rugiada", "Rugiada"))
 for n, f in SCENES.items():
     if ONLY and n not in ONLY: continue
     reset(); f(); bpy.context.scene.render.filepath = str(OUT / f"{n}.png"); bpy.ops.render.render(write_still=True); print("FATTO", n, flush=True)

@@ -87,8 +87,7 @@ def digits(prefix, font, weight, stroke, thin=0.):
         save(f"{prefix}{c}", m.reshape(h, SS, w, SS).mean((1, 3)))
     return w, h
 
-# --- modalita' Trama -------------------------------------------------------
-PULL = .7
+# --- modalita' Rugiada -----------------------------------------------------
 def strokes(name, items, size=N, rgb=(255, 255, 255)):
     save(name, ink(items, size), rgb)
 
@@ -101,55 +100,30 @@ def ink(items, size=N):
         for s in (-1, 1): dr.ellipse([(x + s * dx - q) * SS, (y + s * dy - q) * SS, (x + s * dx + q) * SS, (y + s * dy + q) * SS], fill=f)
     return np.asarray(im).reshape(size, SS, size, SS).mean((1, 3)) / 255
 
-def field(sign=0, decay=.75, gain=1., rings=range(16)):
-    """Trattini; con sign != 0 si accendono e si piegano verso una lancetta posta a ore 12."""
-    for k in rings:
-        r = 30 + k * 10.3; n = round(r * 2 * np.pi / 17)
-        for i in range(n):
-            a = (i / n * 2 * np.pi + k * .21) % (2 * np.pi); e = 0.
-            if sign:
-                x = a if sign > 0 else 2 * np.pi - a
-                e = np.exp(-x / decay); a -= sign * PULL * .75 * x * e
-            w = np.sin(a * 3 + k * .35); rr = (r + 3 * w) * K
-            o = max(0, e - .1) / .9 * (1.08 - r / 420) * gain if sign else 1.
-            if o > .02:
-                yield N / 2 + rr * np.sin(a), N / 2 - rr * np.cos(a), a + w * .4 * (1 - e) - sign * PULL * 1.15 * e, (3.4 + 3 * e) * K, 3.6 * K, o
-
 def dashes(n, a0, a1, c, r, l, w, slant):
-    """n trattini inclinati, uno al centro di ogni fetta dell'arco (gradi, 0 = ore 12)."""
+    """n segni, uno al centro di ogni fetta dell'arco (gradi, 0 = ore 12)."""
     for i in range(n):
         a = np.radians(a0 + (a1 - a0) * (i + .5) / n)
         yield c + r * np.sin(a), c - r * np.cos(a), a + slant, l, w, 1.
 
-strokes("dash_hour", field(1)); strokes("dash_minute", field(-1))
-strokes("dash_second", field(-1, .3, .75, range(1, 12)))        # scia dietro ai secondi
-strokes("dash_ab", field())
-strokes("edge_left", dashes(26, 190, 350, 225, 213, 5.6, 5.6, .35)); strokes("edge_right", dashes(26, 10, 170, 225, 213, 5.6, 5.6, .35))
-strokes("gauge_dash", dashes(15, -135, 135, 42, 32, 3, 4.6, .4), 84)
+strokes("edge_left", dashes(34, 190, 350, 225, 213, 0, 6.6, 0)); strokes("edge_right", dashes(34, 10, 170, 225, 213, 0, 6.6, 0))
+strokes("gauge_dots", dashes(17, -135, 135, 42, 32, 0, 5, 0), 84)
 
-# --- layout digitale: trattini su una sfera, illuminati da sotto -------------
-BIG = 520                                        # piu' grande dello schermo: si sposta col polso
 SMALL = [(0, -173, 48, 14), (0, 173, 44, 24), (-171, 0, 27, 24), (171, 0, 27, 24)]      # testi piccoli: centro e semiassi
 def hush(x, y):
-    """Trattino intero piu' tenue se finisce sotto un testo piccolo; nessun riquadro, la trama continua."""
+    """Goccia intera piu' tenue se finisce sotto un testo piccolo; nessun riquadro, il disegno continua."""
     d = min(np.hypot(max(abs(x - a) - w, 0), max(abs(y - b) - h, 0)) for a, b, w, h in SMALL)
     return .2 + .8 * float(smooth(d / 16))
-def sphere(rad=203, half=.046):
-    P = lambda la, ph: (np.cos(ph) * np.sin(la), np.sin(ph))
-    for j in range(-15, 16):
-        for i in range(-14, 15):
-            la, ph = i * .137 + j * .045, j * .096
-            z = np.cos(ph) * np.cos(la)
-            if abs(la) > 1.5 or z < .1: continue
-            x, y = P(la, ph); t = np.radians(max(-72, 38 - 130 * ((x - y) ** 2 / 2)))     # onda: scende in diagonale, sale ai lati
-            dl, dp = np.cos(t) * half, np.sin(t) * half
-            (x0, y0), (x1, y1) = P(la - dl, ph - dp), P(la + dl, ph + dp)
-            yield BIG / 2 + rad * (x0 + x1) / 2, BIG / 2 + rad * (y0 + y1) / 2, np.arctan2(y1 - y0, x1 - x0), rad * np.hypot(x1 - x0, y1 - y0) / 2, 6.8 * (.4 + .6 * z), hush(rad * (x0 + x1) / 2, rad * (y0 + y1) / 2)
-by, bx = (np.mgrid[0:BIG, 0:BIG] + .5 - BIG / 2) / 200
-br = np.hypot(bx, by)
-save("mesh", 1 - ink(sphere(), BIG)[35:-35, 35:-35] * (1 - smooth((R / 200 - .93) / .09)), (0, 0, 0))     # velo nero traforato, fermo
+def dew(part=1., shift=0.):
+    """Gocce a spirale, come i semi di un girasole. part e shift: riflesso, piu' piccolo e in alto a sinistra."""
+    for n in range(2, 560):
+        r, t = 8.6 * np.sqrt(n), n * np.pi * (3 - 5 ** .5); x, y = r * np.cos(t), r * np.sin(t)
+        q = (1.7 + 3.9 * (.5 + .5 * np.sin(r / 21 + 1.3 * np.sin(3 * t)))) * (.75 + .25 * r / 200)
+        if r < 200: yield N / 2 + x - shift * q, N / 2 + y - shift * q, 0, 0, 2 * q * part, hush(x, y)
+fade = 1 - smooth((R - 186) / 18); d_ = ink(dew()) * fade
+save("dew", d_); save("dew_veil", 1 - d_, (0, 0, 0)); save("dew_shine", gaussian_filter(ink(dew(.42, .3)), .5) * fade)
 save("rim", smooth((R / 200 - .9) / .12), (0, 0, 0))
-# luci che scorrono sotto la trama: molto piu' grandi dello schermo, cosi' il bordo non entra mai
+# luci che scorrono sotto il disegno: molto piu' grandi dello schermo, cosi' il bordo non entra mai
 SEA = 640
 sy, sx = (np.mgrid[0:SEA, 0:SEA] + .5 - SEA / 2) / 200
 s_ = sy + .35 * sx + .13 * np.sin(2.6 * sx + .6)                                        # riva ondulata, non dritta

@@ -135,8 +135,7 @@ def icon(name, zoom=1., **cfg):
     r = 225 / zoom; im = pic(Face(**cfg).render()).crop([round(225 - r), round(225 - r), round(225 + r), round(225 + r)]).resize((240, 240), Image.LANCZOS)
     m = Image.new("L", (1280, 1280)); ImageDraw.Draw(m).ellipse([4, 4, 1275, 1275], fill=255); im.putalpha(m.resize((240, 240), Image.LANCZOS)); im.save(D / f"opt_{name}.png", optimize=True)
 def icons():
-    for e in ("luce", "trama"): icon("effect_" + e, effect=e, layout="digital", font="nunito_solid")
-    for v in ("on", "off"): icon("silk_" + v, 1.15, layout="digital", silk=v)
+    for e in ("none", "rugiada", "silk"): icon("effect_" + e, effect=e, layout="digital", font="nunito_solid")
     for l in ("mixed", "analog", "digital"): icon("layout_" + l, layout=l)
     for f in (o.get("id") for c in XML.find("UserConfigurations") if c.get("id") == "font" for o in c): icon("font_" + f, 1.55, layout="digital", font=f)
     y, x = (np.mgrid[0:1280, 0:1280] + .5 - 640) / 640; c = PAL["canyon"]; t = np.clip(.5 + y * .7, 0, 1)[..., None]; f = Face()
