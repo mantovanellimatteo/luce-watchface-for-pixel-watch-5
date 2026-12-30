@@ -16,10 +16,11 @@ WEIGHT = {"LIGHT": 300, "NORMAL": 400}
 yy, xx = np.mgrid[0:N, 0:N] + .5
 DISC = np.hypot(xx - 225, yy - 225) <= 225
 
+SAMPLE = {"day": "mar", "event": "Riunione"}      # dati di esempio, cambiati per le immagini in inglese
 class Face:
     def __init__(s, h=10, m=9, sec=32, ambient=False, tilt=(0, 0), **cfg):
         s.cfg = {**CFG, **cfg}; s.amb = ambient; s.h, s.m, s.sec = h, m, sec; s.ref = {}
-        s.src = {"HOUR_0_11": h % 12, "MINUTE": m, "HOUR_0_23": h, "HOUR_1_12": h % 12 or 12, "IS_24_HOUR_MODE": 1, "BATTERY_PERCENT": 78, "STEP_PERCENT": 64, "DAY_OF_WEEK_S": "mar", "DAY": 29, "ACCELEROMETER_X": 9.8 * math.sin(math.radians(tilt[0])), "ACCELEROMETER_Y": 9.8 * math.sin(math.radians(tilt[1])), "REFERENCE.wake": 0,
+        s.src = {"HOUR_0_11": h % 12, "MINUTE": m, "HOUR_0_23": h, "HOUR_1_12": h % 12 or 12, "IS_24_HOUR_MODE": 1, "BATTERY_PERCENT": 78, "STEP_PERCENT": 64, "DAY_OF_WEEK_S": SAMPLE["day"], "DAY": 29, "ACCELEROMETER_X": 9.8 * math.sin(math.radians(tilt[0])), "ACCELEROMETER_Y": 9.8 * math.sin(math.radians(tilt[1])), "REFERENCE.wake": 0,
                  "COMPLICATION.RANGED_VALUE_VALUE": 28, "COMPLICATION.RANGED_VALUE_MIN": 19, "COMPLICATION.RANGED_VALUE_MAX": 31}
     def ev(s, e):
         t = re.fullmatch(r"\((.+?) >= (.+?) \? (.+?) : (.+)\)", e)
@@ -98,7 +99,7 @@ class Face:
                 else: l = s.node(c, l, x, y, comp)
         elif t == "ComplicationSlot":
             sid = a["slotId"]; kind = {"0": "SHORT_TEXT", "1": "RANGED_VALUE", "2": "SHORT_TEXT"}[sid]
-            data = {"0": ("68", "bpm"), "1": ("28°", "19 / 31"), "2": ("11:30", "Riunione")}[sid]
+            data = {"0": ("68", "bpm"), "1": ("28°", "19 / 31"), "2": ("11:30", SAMPLE["event"])}[sid]
             for c in e.findall("Complication"):
                 if c.get("type") == kind:
                     for q in c: l = s.node(q, l, x, y, {"COMPLICATION.TEXT": data[0], "COMPLICATION.TITLE": data[1]})

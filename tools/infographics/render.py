@@ -183,7 +183,13 @@ def telegram():
         text(n, (x, -1.6, 1.88), .5, emit=.8, depth=.04); text(d, (x, -1.6, 1.5), .27, "text", "F2DCE5", .8, .03)
     text("Gratis su GitHub per Pixel Watch 5", (0, -1.6, .72), .39, "label", "FFB3CF", .85, .04)
 
-SCENES = dict(telegram=telegram, hero=hero, effetti=effetti, seta=seta, layout=layout, font=font, palette=palette, movimento=movimento, livelli=livelli,
+def play():
+    """Immagine in evidenza del Play Store, 1024x500."""
+    r = bpy.context.scene.render; r.resolution_x, r.resolution_y = 1024, 500
+    stage((0, -11.5, 2.5), (0, 0, 2.3), 50); text("Luce", (-3.15, 0, 1.95), 1.6, "title", emit=.75, depth=.08)
+    watch(F("luce", "digital"), (4.3, 1.2, 2.2), 22, 6, 0, 1.15); watch(F("luce"), (1.45, -.6, 2.2), 6, 7, 0, 1.45)
+
+SCENES = dict(play=play, telegram=telegram, hero=hero, effetti=effetti, seta=seta, layout=layout, font=font, palette=palette, movimento=movimento, livelli=livelli,
               combinazioni_luce=lambda: combinazioni("luce", "Luce"), combinazioni_trama=lambda: combinazioni("trama", "Trama"))
 for n, f in SCENES.items():
     if ONLY and n not in ONLY: continue

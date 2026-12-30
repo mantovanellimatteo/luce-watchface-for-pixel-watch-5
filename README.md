@@ -100,6 +100,8 @@ Un pacchetto compilato da te ha una firma diversa: per passare dall'uno all'altr
 | `tools/make_assets.py` | Genera cifre, lancette, luce, trama e seta |
 | `tools/make_xml.py` | Scrive la watchface |
 | `tools/make_preview.py` | Disegna l'anteprima e le icone delle opzioni a partire dalla watchface |
+| `bundle.sh` | Crea il pacchetto per il Play Store (serve una propria chiave di firma) |
+| `tools/play_store.py` | Crea icona e schermate per il Play Store |
 | `tools/infographics/faces.py` | Prepara le schermate per le infografiche |
 | `tools/infographics/render.py` | Crea le infografiche 3D con Blender |
 
@@ -107,6 +109,7 @@ Gli script Python richiedono `numpy`, `scipy`, `pillow` e `fonttools`.
 
 ## Note
 
+- Luce non raccoglie dati: vedi l'[informativa sulla privacy](PRIVACY.md).
 - Le schermate nelle immagini sono disegnate dal file della watchface con dati di esempio. L'orologio in 3D è un modello indicativo.
 - I font Rubik, Nunito, Tilt Neon e Unbounded sono distribuiti con licenza SIL Open Font License, inclusa in [`fonts`](fonts).
 - Progetto indipendente, non affiliato a Google. Pixel Watch e Wear OS sono marchi di Google LLC.
