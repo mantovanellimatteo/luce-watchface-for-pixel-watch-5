@@ -17,15 +17,16 @@ yy, xx = np.mgrid[0:N, 0:N] + .5
 DISC = np.hypot(xx - 225, yy - 225) <= 225
 
 class Face:
-    def __init__(s, h=10, m=9, sec=32, ambient=False, **cfg):
+    def __init__(s, h=10, m=9, sec=32, ambient=False, tilt=(0, 0), **cfg):
         s.cfg = {**CFG, **cfg}; s.amb = ambient; s.h, s.m, s.sec = h, m, sec; s.ref = {}
-        s.src = {"HOUR_0_11": h % 12, "MINUTE": m, "BATTERY_PERCENT": 78, "STEP_PERCENT": 64, "DAY_OF_WEEK_S": "mar", "DAY": 29, "REFERENCE.wake": 0,
+        s.src = {"HOUR_0_11": h % 12, "MINUTE": m, "HOUR_0_23": h, "HOUR_1_12": h % 12 or 12, "IS_24_HOUR_MODE": 1, "BATTERY_PERCENT": 78, "STEP_PERCENT": 64, "DAY_OF_WEEK_S": "mar", "DAY": 29, "ACCELEROMETER_X": 9.8 * math.sin(math.radians(tilt[0])), "ACCELEROMETER_Y": 9.8 * math.sin(math.radians(tilt[1])), "REFERENCE.wake": 0,
                  "COMPLICATION.RANGED_VALUE_VALUE": 28, "COMPLICATION.RANGED_VALUE_MIN": 19, "COMPLICATION.RANGED_VALUE_MAX": 31}
     def ev(s, e):
         t = re.fullmatch(r"\((.+?) >= (.+?) \? (.+?) : (.+)\)", e)
         if t: a, b, c, d = map(s.ev, t.groups()); return c if a >= b else d
+        e = re.sub(r"\((\[\w+\]) \? (\S+) : ([^()]+)\)", r"(\2 if \1 else \3)", e)
         e = re.sub(r"\[([\w.]+)\]", lambda k: repr(s.src[k[1]]), e)
-        return eval(e, {"__builtins__": {}}, dict(clamp=lambda v, a, b: min(max(v, a), b), round=lambda v: math.floor(v + .5), floor=math.floor, sin=math.sin, cos=math.cos, rad=math.radians))
+        return eval(e, {"__builtins__": {}}, dict(clamp=lambda v, a, b: min(max(v, a), b), round=lambda v: math.floor(v + .5), floor=math.floor, numberFormat=lambda f, v: str(int(v)), sin=math.sin, cos=math.cos, rad=math.radians))
     def color(s, c):
         if c.startswith("["): c = PAL[s.cfg["palette"]][int(c[1:-1].split(".")[2])]
         c = c[1:]; c = c if len(c) == 8 else "FF" + c
@@ -33,6 +34,9 @@ class Face:
     def attrs(s, e):
         a = dict(e.attrib)
         for t in e.findall("Transform"): a[t.get("target")] = s.ev(t.get("value"))
+        for t in e.findall("Gyro"):
+            for k in ("x", "y", "angle"):
+                if t.get(k): a[k] = float(a.get(k, 0)) + s.ev(t.get(k))
         if s.amb:
             for t in e.findall("Variant"): a[t.get("target")] = s.ev(t.get("value"))
         return a
@@ -65,6 +69,10 @@ class Face:
             (_, o0), (_, o1) = [s.color(q) for q in g.get("colors").split()]; f = np.clip(rel / span, 0, 1); o = o0 + (o1 - o0) * f
         out[..., :3] = c; out[..., 3] = cov * o; return out
     def text(s, e, ox, oy, comp):
+        b = e.find(".//BitmapFont")
+        if b is not None:
+            a = s.attrs(e); res, w, h = CHARS[b.get("family")][s.ev(b.find(".//Parameter").get("expression"))]
+            return s.put(img(res), ox + int(a["x"]), oy + int(a["y"]), w, h, b.get("color"))
         a = s.attrs(e); f = e.find(".//Font"); c, _ = s.color(f.get("color")); t = f.find("Template"); ps = []
         for p in t.findall("Parameter"):
             k = p.get("expression"); ps.append(comp.get(k[1:-1], "") if k.startswith("[COMPLICATION.T") else s.ev(k))
@@ -85,7 +93,9 @@ class Face:
         x, y = ox + float(a.get("x", 0)), oy + float(a.get("y", 0)); w, h = int(a.get("width", N)), int(a.get("height", N))
         l = np.zeros((N, N, 4))
         if t in ("Group", "AnalogClock"):
-            for c in e: l = s.node(c, l, x, y, comp)
+            for c in e:
+                if c.get("renderMode") == "MASK": l[..., 3:] *= s.node(c, np.zeros((N, N, 4)), x, y, comp)[..., 3:]
+                else: l = s.node(c, l, x, y, comp)
         elif t == "ComplicationSlot":
             sid = a["slotId"]; kind = {"0": "SHORT_TEXT", "1": "RANGED_VALUE", "2": "SHORT_TEXT"}[sid]
             data = {"0": ("68", "bpm"), "1": ("28°", "19 / 31"), "2": ("11:30", "Riunione")}[sid]
@@ -119,5 +129,24 @@ def sheet(faces, cols, path):
     for i, b in enumerate(faces): im.paste(pic(b), (i % cols * 460 + 5, i // cols * 460 + 5))
     im.save(path)
 def lit(b): return (b.max(-1)[DISC] > .04).mean() * 100, b[DISC].mean() * 100
+def icon(name, zoom=1., **cfg):
+    """Anteprima di un'opzione per l'app Watch: tonda, su fondo trasparente."""
+    r = 225 / zoom; im = pic(Face(**cfg).render()).crop([round(225 - r), round(225 - r), round(225 + r), round(225 + r)]).resize((240, 240), Image.LANCZOS)
+    m = Image.new("L", (1280, 1280)); ImageDraw.Draw(m).ellipse([4, 4, 1275, 1275], fill=255); im.putalpha(m.resize((240, 240), Image.LANCZOS)); im.save(D / f"opt_{name}.png", optimize=True)
+def icons():
+    for e in ("luce", "trama"): icon("effect_" + e, effect=e, layout="digital", font="nunito_solid")
+    for v in ("on", "off"): icon("silk_" + v, 1.15, layout="digital", silk=v)
+    for l in ("mixed", "analog", "digital"): icon("layout_" + l, layout=l)
+    for f in (o.get("id") for c in XML.find("UserConfigurations") if c.get("id") == "font" for o in c): icon("font_" + f, 1.55, layout="digital", font=f)
+    y, x = (np.mgrid[0:1280, 0:1280] + .5 - 640) / 640; c = PAL["canyon"]; t = np.clip(.5 + y * .7, 0, 1)[..., None]; f = Face()
+    base = (f.color(c[1])[0] * (1 - t) + f.color(c[0])[0] * t) * .75
+    u, v = (x + y) / 2 ** .5, (y - x) / 2 ** .5                                              # foglia in diagonale
+    leaf = (np.hypot(u - .34, v) < .62) & (np.hypot(u + .34, v) < .62); vein = (np.abs(u) < .022) & (v > -.3) & (v < .72)
+    wave = np.zeros_like(leaf)
+    for k in (-.3, 0, .3): wave |= (np.abs(y - k - .1 * np.sin(x * 7.5)) < .055) & (np.abs(x) < .6)
+    for n, m in (("eco", (leaf & ~vein) | (vein & (v > .5))), ("fluid", wave)):
+        a = np.dstack([np.where(m[..., None], 1., base), np.hypot(x, y) < .99])
+        Image.fromarray((a * 255).astype(np.uint8)).resize((240, 240), Image.LANCZOS).save(D / f"opt_motion_{n}.png", optimize=True)
 if __name__ == "__main__":
+    icons()
     pic(Face().render()).save(D / "preview.png", optimize=True)

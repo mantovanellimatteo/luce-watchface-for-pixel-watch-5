@@ -3,7 +3,7 @@ Uso: python make_assets.py   (richiede numpy, scipy, pillow)"""
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "res/drawable-nodpi"
@@ -29,7 +29,7 @@ def glow(name, length, sign):
     p = ANG if sign > 0 else np.mod(-ANG, 2 * np.pi)
     tip = np.maximum(0, R - length)
     soft = smooth(p / np.maximum(tip * .0045, 1e-6) + (tip <= 0))   # penombra oltre la punta
-    save(name, .66 * soft * np.exp(-p / .62) * np.exp(-tip / (95 * K))
+    save(name, .8 * soft * np.exp(-p / .68) * np.exp(-tip / (95 * K))
          * (1 - .8 * smooth((R - 120 * K) / (60 * K))) * (R < N / 2))
 
 def hand(name, length, width, sign, w=80):
@@ -50,16 +50,24 @@ def hand(name, length, width, sign, w=80):
     im = np.dstack([C, C * .93, C * .96, A]) * 255
     Image.fromarray(np.round(im).astype(np.uint8)).save(OUT / f"{name}.png", optimize=True)
 
-def silk(name, d):
+def silk(d, width=1.4):
     im = Image.new("L", (N * SS, N * SS)); dr = ImageDraw.Draw(im)
     a = np.linspace(0, 2 * np.pi, 721)
-    for k in range(33):
-        r = 8 + 6 * k
-        rr = (r + 5 * np.sin(d * 8 * a + k * .32) * min(1, r / 50)) * K
+    for k in range(17):                                # rada: una linea ogni 12 px
+        r = 9 + 11.6 * k
+        rr = (r + 7.5 * np.sin(d * 6 * a + k * .5) * min(1, r / 60)) * K
         pts = np.c_[N / 2 + rr * np.cos(a), N / 2 + rr * np.sin(a)] * SS
-        dr.line([tuple(q) for q in pts], fill=255, width=round(1.25 * SS))
+        dr.line([tuple(q) for q in pts], fill=255, width=round(width * SS))
     m = np.asarray(im.resize((N, N), Image.LANCZOS)) / 255
-    save(name, m * (1 - smooth((R - 196) / 14)))
+    return m * (1 - smooth((R - 196) / 14))
+
+HALO = 22                                        # quanto il bagliore esce dal riquadro della cifra
+def halo(prefix, src):
+    """Bagliore tenue attorno alle cifre gia' disegnate con prefisso `src`."""
+    for c in "0123456789":
+        a = np.pad(np.asarray(Image.open(OUT / f"{src}{c}.png"))[..., 3], HALO)
+        d = distance_transform_edt(a < 128)
+        save(f"{prefix}{c}", .35 * np.exp(-d / 7.5) * (1 - smooth((d - 8) / (HALO - 9))))
 
 def digits(prefix, font, weight, stroke, thin=0.):
     """Cifre: contorno di `stroke` px, oppure piene se stroke = 0 (assottigliate di `thin` px)."""
@@ -82,13 +90,16 @@ def digits(prefix, font, weight, stroke, thin=0.):
 # --- modalita' Trama -------------------------------------------------------
 PULL = .7
 def strokes(name, items, size=N, rgb=(255, 255, 255)):
+    save(name, ink(items, size), rgb)
+
+def ink(items, size=N):
     """items: (x, y, angolo, semilunghezza, spessore, opacita') in pixel."""
     im = Image.new("L", (size * SS, size * SS)); dr = ImageDraw.Draw(im)
     for x, y, b, l, w, o in items:
         dx, dy = np.cos(b) * l, np.sin(b) * l; f = int(255 * min(1, o)); q = w / 2
         dr.line([(x - dx) * SS, (y - dy) * SS, (x + dx) * SS, (y + dy) * SS], fill=f, width=round(w * SS))
         for s in (-1, 1): dr.ellipse([(x + s * dx - q) * SS, (y + s * dy - q) * SS, (x + s * dx + q) * SS, (y + s * dy + q) * SS], fill=f)
-    save(name, np.asarray(im).reshape(size, SS, size, SS).mean((1, 3)) / 255, rgb)
+    return np.asarray(im).reshape(size, SS, size, SS).mean((1, 3)) / 255
 
 def field(sign=0, decay=.75, gain=1., rings=range(16)):
     """Trattini; con sign != 0 si accendono e si piegano verso una lancetta posta a ore 12."""
@@ -110,22 +121,54 @@ def dashes(n, a0, a1, c, r, l, w, slant):
         a = np.radians(a0 + (a1 - a0) * (i + .5) / n)
         yield c + r * np.sin(a), c - r * np.cos(a), a + slant, l, w, 1.
 
-def veil(name, spots):
-    """Nero sfumato che calma la trama dietro ai testi: (x, y, semiassi, raggio angoli, opacita')."""
-    a = np.zeros((N, N))
-    for cx, cy, hx, hy, rad, o in spots:
-        qx, qy = np.abs(xx + N / 2 - cx) - hx + rad, np.abs(yy + N / 2 - cy) - hy + rad
-        d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rad
-        a = np.maximum(a, o * smooth(.5 - d / 10))
-    save(name, a, (0, 0, 0))
-
 strokes("dash_hour", field(1)); strokes("dash_minute", field(-1))
 strokes("dash_second", field(-1, .3, .75, range(1, 12)))        # scia dietro ai secondi
-strokes("dash_a", field(rings=range(0, 16, 2))); strokes("dash_b", field(rings=range(1, 16, 2)))
+strokes("dash_ab", field())
 strokes("edge_left", dashes(26, 190, 350, 225, 213, 5.6, 5.6, .35)); strokes("edge_right", dashes(26, 10, 170, 225, 213, 5.6, 5.6, .35))
 strokes("gauge_dash", dashes(15, -135, 135, 42, 32, 3, 4.6, .4), 84)
-veil("veil_text", [(225, 52, 50, 17, 17, .85), (225, 398, 52, 26, 22, .85), (54, 225, 41, 41, 41, 1), (396, 225, 41, 41, 41, 1)])
-veil("veil_digits", [(225, 225, 108, 126, 34, .8)])
+
+# --- layout digitale: trattini su una sfera, illuminati da sotto -------------
+BIG = 520                                        # piu' grande dello schermo: si sposta col polso
+SMALL = [(0, -173, 48, 14), (0, 173, 44, 24), (-171, 0, 27, 24), (171, 0, 27, 24)]      # testi piccoli: centro e semiassi
+def hush(x, y):
+    """Trattino intero piu' tenue se finisce sotto un testo piccolo; nessun riquadro, la trama continua."""
+    d = min(np.hypot(max(abs(x - a) - w, 0), max(abs(y - b) - h, 0)) for a, b, w, h in SMALL)
+    return .2 + .8 * float(smooth(d / 16))
+def sphere(rad=203, half=.046):
+    P = lambda la, ph: (np.cos(ph) * np.sin(la), np.sin(ph))
+    for j in range(-15, 16):
+        for i in range(-14, 15):
+            la, ph = i * .137 + j * .045, j * .096
+            z = np.cos(ph) * np.cos(la)
+            if abs(la) > 1.5 or z < .1: continue
+            x, y = P(la, ph); t = np.radians(max(-72, 38 - 130 * ((x - y) ** 2 / 2)))     # onda: scende in diagonale, sale ai lati
+            dl, dp = np.cos(t) * half, np.sin(t) * half
+            (x0, y0), (x1, y1) = P(la - dl, ph - dp), P(la + dl, ph + dp)
+            yield BIG / 2 + rad * (x0 + x1) / 2, BIG / 2 + rad * (y0 + y1) / 2, np.arctan2(y1 - y0, x1 - x0), rad * np.hypot(x1 - x0, y1 - y0) / 2, 6.8 * (.4 + .6 * z), hush(rad * (x0 + x1) / 2, rad * (y0 + y1) / 2)
+by, bx = (np.mgrid[0:BIG, 0:BIG] + .5 - BIG / 2) / 200
+br = np.hypot(bx, by)
+save("mesh", 1 - ink(sphere(), BIG)[35:-35, 35:-35] * (1 - smooth((R / 200 - .93) / .09)), (0, 0, 0))     # velo nero traforato, fermo
+save("rim", smooth((R / 200 - .9) / .12), (0, 0, 0))
+# luci che scorrono sotto la trama: molto piu' grandi dello schermo, cosi' il bordo non entra mai
+SEA = 640
+sy, sx = (np.mgrid[0:SEA, 0:SEA] + .5 - SEA / 2) / 200
+s_ = sy + .35 * sx + .13 * np.sin(2.6 * sx + .6)                                        # riva ondulata, non dritta
+band = .07 + .93 * np.exp(-((np.abs(s_) - .64) / .32) ** 2)
+low = smooth((s_ + .75) / 1.35)
+save("under_top", band * (1 - low)); save("under_low", band * low)
+by, bx = (np.mgrid[0:300, 0:300] + .5 - 150) / 150; t_ = np.arctan2(by, bx)
+save("blob", smooth(1 - np.hypot(bx, by) / (.82 + .1 * np.sin(2 * t_ + .5) + .07 * np.sin(3 * t_))) ** 1.3)       # goccia di luce
+
+# --- lancette ---------------------------------------------------------------
+def baton(name, length, half, tail=20, w=40):
+    """Lancetta intera: alone nero, bordo chiaro (name) e anima colorata (name_core)."""
+    y, x = (np.mgrid[0:N * SS, 0:w * SS] + .5) / SS; x = x - w / 2; y = N / 2 - y
+    d = np.hypot(x, y - np.clip(y, half - tail, length - half)) - half
+    f = lambda m: m.reshape(N, SS, w, SS).mean((1, 3)); cov = lambda e: np.clip(.5 - e * SS, 0, 1)
+    A = f(np.maximum(cov(d), .85 * smooth(1 - d / 5))); C = np.where(A > 0, f(cov(np.maximum(d, -d - 2.6))) / np.maximum(A, 1e-6), 0).clip(0, 1)
+    Image.fromarray(np.round(np.dstack([C, C, C, A]) * 255).astype(np.uint8)).save(OUT / f"{name}.png", optimize=True)
+    save(name + "_core", f(cov(d + 2.6)))
+baton("baton_hour", LEN_H + 4, 8.5); baton("baton_minute", LEN_M + 6, 6)
 
 # --- layout analogico -------------------------------------------------------
 def pill(name, y0, y1, half, stroke, fill, w=40):
@@ -136,18 +179,23 @@ def pill(name, y0, y1, half, stroke, fill, w=40):
     ring = f(np.clip(.5 - np.maximum(d, -d - stroke) * SS, 0, 1)); body = fill * f(np.clip(.5 - d * SS, 0, 1))
     A = ring + body * (1 - ring); C = np.where(A > 0, ring / np.maximum(A, 1e-6), 0)
     Image.fromarray(np.round(np.dstack([C, C, C, A]) * 255).astype(np.uint8)).save(OUT / f"{name}.png", optimize=True)
-for suffix, stroke, fill in (("", 2.8, .6), ("_aod", 2.2, 1)):
-    pill("pill_hour" + suffix, 16, LEN_H + 4, 9, stroke, fill); pill("pill_minute" + suffix, 16, LEN_M + 4, 6.5, stroke, fill)
+pill("pill_hour_aod", -20, LEN_H + 4, 8.5, 2.2, 1); pill("pill_minute_aod", -20, LEN_M + 6, 6, 2.2, 1)     # always-on: solo contorno
 strokes("ticks", ((N / 2 + 176 * np.sin(b), N / 2 - 176 * np.cos(b), b + np.pi / 2, 7, 3.4, 1.) for b in np.radians([30 * i for i in range(12) if i % 3])))
-save("hub", np.clip(5.5 - np.hypot(*(np.mgrid[0:24, 0:24] + .5 - 12)), 0, 1))
+save("hub", np.clip(4 - np.hypot(*(np.mgrid[0:24, 0:24] + .5 - 12)), 0, 1))
 
 glow("glow_hour", LEN_H, 1); glow("glow_minute", LEN_M, -1)
 hand("hand_hour", LEN_H, 9, 1); hand("hand_minute", LEN_M, 8, -1)
-silk("silk_a", 1); silk("silk_b", -1)
+sa, sb = silk(1), silk(-1); save("silk_a", sa); save("silk_b", sb); save("silk_ab", np.maximum(sa, sb))
+ab = np.maximum(sa, sb); knot = gaussian_filter(sa * sb, .8 * K); knot = np.clip(knot / np.percentile(knot[knot > .02], 90), 0, 1); fade = 1 - smooth((R - 196) / 14)
+save("silk_bloom", np.clip(.6 * ab + .7 * gaussian_filter(ab, 2.2 * K) + .45 * gaussian_filter(ab, 5.5 * K) + .5 * knot + 1.5 * gaussian_filter(knot, 3.2 * K), 0, 1) * fade)   # alone di ogni filo, piu' vivo agli incroci
+save("silk_core", np.clip(.42 * ab + .75 * knot + .5 * gaussian_filter(knot, 1.8 * K), 0, 1) * fade)       # cuore chiaro: gli incroci sono i punti piu' accesi
+save("waves", 1 - np.maximum(silk(1, 2), silk(-1, 2)), (0, 0, 0))       # velo per Luce digitale: la luce passa dalle onde
 for p, font, weight in (("", "Rubik", 700), ("n", "Nunito", 800), ("u", "Unbounded", 700)):
     print(font, digits(p + "d", font, weight, 2.8), digits(p + "a", font, weight, 2.2))
+print("Nunito pieno", digits("fd", "Nunito", 800, 0))                  # nell'always-on usa il contorno
 print("TiltNeon", digits("td", "TiltNeon", None, 0), digits("ta", "TiltNeon", None, 0, 4))
+for p in ("", "n", "f", "t", "u"): halo(p + "g", p + "d")
 t = np.hypot(*(np.mgrid[0:24, 0:24] + .5 - 12))
-save("tip", np.maximum(np.clip(2.6 - t, 0, 1), .75 * np.clip(1 - t / 11, 0, 1) ** 2))
+save("tip", np.maximum(np.clip(2.6 - t, 0, 1), .95 * np.clip(1 - t / 11, 0, 1) ** 2))
 s = np.mgrid[0:N, 0:12][1] + .5 - 6; y = N / 2 - (np.mgrid[0:N, 0:12][0] + .5)
 save("hand_second", np.clip(1.4 - np.abs(s), 0, 1) * ((y > -20) & (y < 128)))

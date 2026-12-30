@@ -27,4 +27,8 @@
     <string name="font_nunito">Nunito</string>
     <string name="font_tilt">Tilt Neon</string>
     <string name="font_unbounded">Unbounded</string>
+    <string name="font_nunito_solid">Nunito solid</string>
+    <string name="silk">Silk</string>
+    <string name="silk_on">On</string>
+    <string name="silk_off">Off</string>
 </resources>

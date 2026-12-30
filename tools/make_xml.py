@@ -7,25 +7,20 @@ END = f"({H} >= {M} ? {H} : {H} + 360)"          # settore buio: dai minuti alle
 C = lambda i: f"[CONFIGURATION.palette.{i}]"      # 0 luce ore, 1 luce minuti, 2 cifre, 3 ombra cifre e always-on, 4 batteria
 FULL = 'x="0" y="0" width="450" height="450"'
 PIV = 'pivotX="0.5" pivotY="0.5"'
-WHITE, SOFT, TRACK = "#FFFBEAF1", "#FFC9A3B5", "#59FFDCEB"
+WHITE, SOFT, TRACK = "#FFFBEAF1", "#FFEBD9E2", "#59FFDCEB"
 
 def rot(res, ang, tint="", extra="", w=450):
     t = f' tintColor="{tint}"' if tint else ""
     return f'''<PartImage x="{(450 - w) // 2}" y="0" width="{w}" height="450" {PIV}{t}{extra}>
       <Transform target="angle" value="{ang}" /><Image resource="{res}" /></PartImage>'''
 
-def shadow(color, blend="", spin=""):
+def shadow(color, blend="", spin="", a0=M, a1=END):
     return f'''<PartDraw {FULL} {PIV}{blend}>{spin}<Arc centerX="225" centerY="225" width="226" height="226" startAngle="0" endAngle="360">
       <Stroke color="{color}" thickness="226" cap="BUTT" />
-      <Transform target="startAngle" value="{M}" /><Transform target="endAngle" value="{END}" /></Arc></PartDraw>'''
+      <Transform target="startAngle" value="{a0}" /><Transform target="endAngle" value="{a1}" /></Arc></PartDraw>'''
 
-def weave(res, s):
-    img = f'<Image resource="{res}" />'
-    base = f'<PartImage {FULL} {PIV} alpha="105" blendMode="OVERLAY">'
-    ax, ay = "clamp([ACCELEROMETER_ANGLE_X], -45, 45)", "clamp([ACCELEROMETER_ANGLE_Y], -45, 45)"
-    g = f'<Gyro angle="{s} * ({ax} * 0.4 + {ay} * 0.22)" x="{s} * {ax} * 0.12" y="{s} * {ay} * 0.12" />'
-    return f'''<ListConfiguration id="motion"><ListOption id="eco">{base}{img}</PartImage></ListOption>
-      <ListOption id="fluid">{base}{g}{img}</PartImage></ListOption></ListConfiguration>'''
+def weave(res):
+    return f'<PartImage {FULL} {PIV} alpha="190" blendMode="OVERLAY"><Image resource="{res}" /></PartImage>'
 
 def choose(cid, **options):
     return f'<ListConfiguration id="{cid}">' + "".join(f'<ListOption id="{k}">{v}</ListOption>' for k, v in options.items()) + '</ListConfiguration>'
@@ -37,11 +32,26 @@ def picture(res, tint="", alpha=255, size=450, inner=""):
     t = f' tintColor="{tint}"' if tint else ""
     return f'<PartImage x="0" y="0" width="{size}" height="{size}" {PIV} alpha="{alpha}"{t}>{inner}<Image resource="{res}" /></PartImage>'
 
-def field(res, s):
-    """Trattini di fondo, appena visibili; in Fluido seguono il polso."""
-    ax, ay = "clamp([ACCELEROMETER_ANGLE_X], -45, 45)", "clamp([ACCELEROMETER_ANGLE_Y], -45, 45)"
-    g = f'<Gyro angle="{s} * ({ax} * 0.4 + {ay} * 0.22)" />'
-    return choose("motion", eco=picture(res, C(3), 46), fluid=picture(res, C(3), 46, inner=g))
+# --- luce fluida: la trama resta ferma, sotto scorrono i colori ---
+AX, AY = "(clamp([ACCELEROMETER_X], -9.8, 9.8) * 6)", "(clamp([ACCELEROMETER_Y], -7, 9.8) * 6 - 20)"   # X > 0: lato sinistro in basso; Y > 0: ore 6 in basso; -20: polso in posizione di lettura
+def pour(res, size, tint, alpha, x="", y="", angle="", blend="", cx=225, cy=225):
+    g = f'<Gyro x="{x}" y="{y}" angle="{angle}" />' if x else ""
+    return f'<PartImage x="{cx - size // 2}" y="{cy - size // 2}" width="{size}" height="{size}" {PIV} alpha="{alpha}" tintColor="{tint}"{blend}>{g}<Image resource="{res}" /></PartImage>'
+SCREEN = ' blendMode="SCREEN"'
+def drops(top, low, alpha):
+    """Due gocce di luce: corrono piu' dei corpi principali e girano in modo diverso."""
+    return (pour("blob", 300, top, alpha, f"-2.2 * {AX}", f"1.7 * {AY}", f"1.5 * {AX}", SCREEN, 200, 190)
+            + pour("blob", 300, low, alpha, f"-1.1 * {AX} + 1.3 * {AY}", f"1.0 * {AY} + 1.5 * {AX}", f"-1.2 * {AX}", SCREEN, 255, 265))
+def lights(top, low, alpha, drop=150):
+    """I colori sotto la trama. In Eco sono fermi; in Fluido scivolano verso il lato basso, ognuno col suo passo."""
+    eco = pour("under_top", 640, top, alpha) + pour("under_low", 640, low, alpha, blend=SCREEN)
+    fluid = (pour("under_top", 640, top, alpha, f"-0.8 * {AX}", f"0.7 * {AY}", f"-0.8 * {AX}")
+             + pour("under_low", 640, low, alpha, f"-1.4 * {AX}", f"1.3 * {AY}", f"-0.4 * {AX} + 0.4 * {AY}", SCREEN) + drops(top, low, drop))
+    return choose("motion", eco=group("sea_eco", eco), fluid=group("sea_fluid", fluid))
+def through(res, body, alpha):
+    """Lascia passare le luci solo dove c'e' la trama (maschera)."""
+    m = f'<PartImage {FULL} {PIV} renderMode="MASK"><Image resource="{res}" /></PartImage>'
+    return group("through_" + res, body + m, attrs=f' alpha="{alpha}"')
 
 def text(x, y, w, h, size, color, body, weight="LIGHT"):
     return f'''<PartText x="{x}" y="{y}" width="{w}" height="{h}"><Text align="CENTER" ellipsis="TRUE" maxLines="1">
@@ -101,22 +111,33 @@ bottom = f'''<ComplicationSlot slotId="2" name="slot_bottom" displayName="slot_b
     <Complication type="EMPTY" />
   </ComplicationSlot>'''
 
-FONTS = {"rubik": "", "nunito": "n", "tilt": "t", "unbounded": "u"}   # opzione -> prefisso delle immagini
+FONTS = {"rubik": "", "nunito": "n", "nunito_solid": "f", "tilt": "t", "unbounded": "u"}   # opzione -> prefisso delle immagini
 def cell(prefix):
     """Larghezza e altezza della cifra, lette dal PNG."""
     return struct.unpack(">II", (OUT.parent.parent / f"drawable-nodpi/{prefix}0.png").read_bytes()[16:24])
+name = lambda p, kind: "na" if p + kind == "fa" else p + kind         # Nunito pieno diventa contorno nell'always-on
 def clock(kind, color):
     """kind: d (attivo) o a (always-on)."""
     def one(p):
-        w, h = cell(p + kind); top = 225 - h - 5
-        t = lambda y, f: f'<TimeText x="0" y="{y}" width="{2 * w}" height="{h}" format="{f}" hourFormat="SYNC_TO_DEVICE" align="CENTER"><BitmapFont family="{p + kind}" size="{h}" color="{color}" /></TimeText>'
+        p = name(p, kind); w, h = cell(p); top = 225 - h - 5
+        t = lambda y, f: f'<TimeText x="0" y="{y}" width="{2 * w}" height="{h}" format="{f}" hourFormat="SYNC_TO_DEVICE" align="CENTER"><BitmapFont family="{p}" size="{h}" color="{color}" /></TimeText>'
         return f'<DigitalClock x="{225 - w}" y="{top}" width="{2 * w}" height="{2 * h + 10}">{t(0, "hh")}{t(h + 10, "mm")}</DigitalClock>'
+    return choose("font", **{k: one(p) for k, p in FONTS.items()})
+HOUR = "([IS_24_HOUR_MODE] ? [HOUR_0_23] : [HOUR_1_12])"
+def halo(color):
+    """Bagliore dietro le cifre: una cifra per volta, perche' ogni immagine esce dal proprio riquadro."""
+    def one(p):
+        w, h = cell(p + "d"); W, H_ = cell(p + "g"); m = (W - w) // 2; out = ""
+        for x, y, e in ((225 - w, 220 - h, f"floor({HOUR} / 10)"), (225, 220 - h, f"{HOUR} % 10"), (225 - w, 230, "floor([MINUTE] / 10)"), (225, 230, "[MINUTE] % 10")):
+            out += f'''<PartText x="{x - m}" y="{y - m}" width="{W}" height="{H_}"><Text align="CENTER"><BitmapFont family="{p}g" size="{H_}" color="{color}">
+              <Template>%s<Parameter expression="numberFormat(&quot;0&quot;, {e})" /></Template></BitmapFont></Text></PartText>'''
+        return group(f"halo_{p or 'r'}", out)
     return choose("font", **{k: one(p) for k, p in FONTS.items()})
 date = lambda c: text(145, 38, 160, 28, 21, c, param("%s %d", "[DAY_OF_WEEK_S]", "[DAY]"), "NORMAL")
 def bitmap(p):
     w, h = cell(p)
     return f'<BitmapFont name="{p}">' + "".join(f'<Character name="{i}" resource="{p}{i}" width="{w}" height="{h}" />' for i in range(10)) + '</BitmapFont>'
-fonts = "".join(bitmap(p + k) for p in FONTS.values() for k in "da")
+fonts = "".join(bitmap(p) for p in dict.fromkeys(name(p, k) for p in FONTS.values() for k in "dag"))
 TURN = -70                                       # gradi percorsi dalla luce al risveglio
 WAKE = f"(1 - [REFERENCE.wake] / {TURN})"         # da 0 a 1 durante il risveglio, poi fisso a 1
 SPIN = f'<Variant mode="AMBIENT" target="angle" value="{TURN}" interpolation="EASE_OUT" />'
@@ -131,11 +152,33 @@ PALETTES = [("canyon", "FF7A45", "FE006F", "FFE0EA", "CD4684", "FFBED7"), ("cyan
 palettes = "".join(f'<ColorOption id="{i}" displayName="palette_{i}" colors="{" ".join("#FF" + c for c in cs)}" />' for i, *cs in PALETTES)
 
 BLACK = f'<PartDraw {FULL}><Rectangle {FULL}><Fill color="#FF000000" /></Rectangle></PartDraw>'
-light_luce = BLACK + rot("glow_hour", H, C(0)) + rot("glow_minute", M, C(1), ' blendMode="SCREEN"') + weave("silk_a", 1) + weave("silk_b", -1) + shadow("#FF000000")
-light_trama = BLACK + rot("dash_hour", H, C(0)) + rot("dash_minute", M, C(1)) + shadow("#FF000000") + field("dash_a", 1) + field("dash_b", -1)
+UNLIT = picture("silk_ab", "#FFFFFFFF", 36)
+def ignite(name, colors, pale, bloom, core):
+    """Dove la luce tocca la Seta ogni linea si accende: alone del suo colore e cuore quasi bianco."""
+    return group(name, through("silk_bloom", colors, bloom) + through("silk_core", pale, core))
+def rays(low, top, drop=110):
+    return rot("glow_hour", H, low) + rot("glow_minute", M, top, SCREEN) + choose("motion", fluid=group("drops", drops(top, low, drop)))
+light_luce = (BLACK + rays(C(0), C(1))
+              + choose("silk", on=weave("silk_a")) + choose("silk", on=weave("silk_b"))
+              + choose("silk", on=ignite("lit_hands", rays(C(0), C(1)), rays(C(2), C(2)), 215, 230)) + shadow("#FF000000")
+              + choose("silk", on=group("silk_shade", UNLIT)))     # Seta al buio: bianca, quasi trasparente
+light_trama = (BLACK + rot("dash_hour", H, C(0)) + rot("dash_minute", M, C(1)) + shadow("#FF000000") + picture("dash_ab", C(3), 46)
+               + choose("motion", fluid=group("flow", through("dash_ab", lights(C(1), C(0), 255), 100))))
+def under(mesh, top, low, alpha, veil):
+    """Digitale: le luci sotto un velo traforato (onde o trattini), che resta fermo."""
+    return BLACK + lights(top, low, alpha) + picture(mesh, "", veil) + picture("rim")
+bare = BLACK + lights(C(1), C(0), 150, 90) + picture("rim")                          # Luce digitale senza Seta
+under_luce = choose("silk", on=group("silk_on", under("waves", C(1), C(0), 255, 140) + UNLIT
+                    + ignite("lit_sea", lights(C(1), C(0), 255), lights(C(2), C(2), 255), 180, 185)), off=group("silk_off", bare))
+under_trama = under("mesh", C(4), C(0), 225, 255)
+light = choose("effect", luce=group("light_luce", light_luce), trama=group("light_trama", light_trama))
 hands = rot("hand_hour", H, w=80) + rot("hand_minute", M, w=80)
 digits = group("digits", clock("d", C(2)))
-shade = shadow(C(3), ' blendMode="MULTIPLY"', SPIN)      # mai in un gruppo: MULTIPLY deve vedere le cifre sotto
+glow = group("glow", halo(C(2)))
+MASK = ' renderMode="MASK"'                      # Misto: cifre chiare nella luce, colorate in ombra, senza toccare cio' che sta sotto
+lit_digits = group("digits_lit", halo(C(2)) + clock("d", C(2)) + shadow("#FFFFFFFF", MASK, SPIN, f"({H} >= {M} ? {H} - 360 : {H})", M))
+dark_digits = group("digits_dark", halo(C(3)) + clock("d", C(3)) + shadow("#FFFFFFFF", MASK, SPIN))
+two_tone = group("digits_mixed", lit_digits + dark_digits)
 digits_aod = group("digits_aod", clock("a", C(3)))
 edge_luce = f'''<PartDraw {FULL}>{arc((225, 225), 215, 190, 350, 2.4, TRACK)}{arc((225, 225), 215, 10, 170, 2.4, TRACK)}
       {arc((225, 225), 215, 190, 350, 6, C(4), ("endAngle", f"190 + 160 * {BAT}"))}
@@ -147,7 +190,8 @@ edge_trama = (picture("edge_left", C(4)) + picture("edge_right", C(1))
               + cover((225, 225), 213, 20, 450, 190, 350, ("startAngle", f"190 + {CUT(BAT)}")) + cover((225, 225), 213, 20, 450, 10, 170, ("endAngle", f"170 - {CUT(STEP)}"))
               + picture("edge_left", SOFT, 60) + picture("edge_right", SOFT, 60))
 HUB = lambda c: f'<PartImage x="213" y="213" width="24" height="24" tintColor="{c}"><Image resource="hub" /></PartImage>'
-analog = picture("ticks", C(3)) + rot("pill_hour", H, C(2), w=40) + rot("pill_minute", M, C(2), w=40) + HUB(C(2))
+batons = rot("baton_hour", H, C(2), w=40) + rot("baton_hour_core", H, C(0), w=40) + rot("baton_minute", M, C(2), w=40) + rot("baton_minute_core", M, C(1), w=40) + HUB(C(2))
+analog = picture("ticks", C(3)) + batons
 analog_aod = rot("pill_hour_aod", H, C(3), w=40) + rot("pill_minute_aod", M, C(3), w=40)
 def second(res, w, tint=C(4)):
     return f'''<SecondHand resource="{res}" x="{(450 - w) // 2}" y="0" width="{w}" height="450" {PIV} tintColor="{tint}"><Sweep frequency="15" /></SecondHand>'''
@@ -164,16 +208,19 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
       {palettes}
     </ColorConfiguration>
     <ListConfiguration id="effect" displayName="effect" defaultValue="luce">
-      <ListOption id="luce" displayName="effect_luce" /><ListOption id="trama" displayName="effect_trama" />
+      <ListOption id="luce" displayName="effect_luce" icon="opt_effect_luce" /><ListOption id="trama" displayName="effect_trama" icon="opt_effect_trama" />
+    </ListConfiguration>
+    <ListConfiguration id="silk" displayName="silk" defaultValue="on">
+      <ListOption id="on" displayName="silk_on" icon="opt_silk_on" /><ListOption id="off" displayName="silk_off" icon="opt_silk_off" />
     </ListConfiguration>
     <ListConfiguration id="layout" displayName="layout" defaultValue="mixed">
-      <ListOption id="mixed" displayName="layout_mixed" /><ListOption id="analog" displayName="layout_analog" /><ListOption id="digital" displayName="layout_digital" />
+      <ListOption id="mixed" displayName="layout_mixed" icon="opt_layout_mixed" /><ListOption id="analog" displayName="layout_analog" icon="opt_layout_analog" /><ListOption id="digital" displayName="layout_digital" icon="opt_layout_digital" />
     </ListConfiguration>
     <ListConfiguration id="font" displayName="font" defaultValue="rubik">
-      {"".join(f'<ListOption id="{k}" displayName="font_{k}" />' for k in FONTS)}
+      {"".join(f'<ListOption id="{k}" displayName="font_{k}" icon="opt_font_{k}" />' for k in FONTS)}
     </ListConfiguration>
     <ListConfiguration id="motion" displayName="motion" defaultValue="eco">
-      <ListOption id="eco" displayName="motion_eco" /><ListOption id="fluid" displayName="motion_fluid" />
+      <ListOption id="eco" displayName="motion_eco" icon="opt_motion_eco" /><ListOption id="fluid" displayName="motion_fluid" icon="opt_motion_fluid" />
     </ListConfiguration>
   </UserConfigurations>
   <BitmapFonts>{fonts}</BitmapFonts>
@@ -181,11 +228,11 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   <Group name="interactive" {FULL}>
     <Variant mode="AMBIENT" target="alpha" value="0" />
     <Group name="light" {FULL} {PIV}>{SPIN}<Reference name="wake" source="angle" defaultValue="0" />
-      {choose("effect", luce=group("light_luce", light_luce), trama=group("light_trama", light_trama))}</Group>
-    {choose("effect", trama=group("calm", picture("veil_text") + choose("layout", mixed=picture("veil_digits"), digital=picture("veil_digits"))))}
+      {choose("layout", mixed=group("light_mixed", light), analog=group("light_analog", light), digital=group("light_digital", choose("effect", luce=group("under_luce", under_luce), trama=group("under_trama", under_trama))))}</Group>
     <Group name="hands" {FULL} {PIV}>{SPIN}{choose("layout", mixed=group("hands_mixed", hands), analog=group("hands_analog", hands))}</Group>
-    {choose("layout", mixed=digits, digital=digits, analog=group("analog", analog))}
-    {choose("layout", mixed=shade, digital=shade)}
+    {choose("effect", luce=group("glow_luce", choose("layout", digital=glow)), trama=group("glow_trama", choose("layout", digital=group("glow_color", halo(C(1))))))}
+    {choose("layout", mixed=two_tone, digital=group("digits_digital", choose("effect", luce=digits, trama=group("digits_trama", clock("d", C(1))))), analog=group("analog", analog))}
+    {choose("layout", mixed=group("batons", batons, attrs=f" {PIV}").replace(">", ">" + SPIN, 1))}
     {choose("effect", luce=group("edge_luce", edge_luce), trama=group("edge_trama", edge_trama))}
     {date(WHITE)}
   </Group>

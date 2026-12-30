@@ -2,24 +2,34 @@
 
 ![Tre orologi in 3D con la watchface Luce](docs/hero.jpg)
 
-Una watchface luminosa ed essenziale per Pixel Watch 5: la luce nasce dalle lancette e attraversa le cifre. È ispirata a *Trama* (*Weave*) di Google e scritta in Watch Face Format, quindi senza codice in esecuzione.
+Una watchface luminosa ed essenziale per Pixel Watch 5: la luce scorre dietro l'ora e accende i fili di seta che incontra. È ispirata a *Trama* (*Weave*) di Google e scritta in Watch Face Format, quindi senza codice in esecuzione.
 
 | Cosa scegli | Opzioni |
 |---|---|
 | **Effetto** | Luce, Trama |
+| **Seta** | Attiva, Disattivata (solo con l'effetto Luce) |
 | **Layout** | Misto, Analogico, Digitale |
-| **Font delle cifre** | Rubik, Nunito, Tilt Neon, Unbounded |
+| **Font delle cifre** | Rubik, Nunito, Nunito pieno, Tilt Neon, Unbounded |
 | **Colore** | Cañón, Azzurro, Lime, Viola, Rosa, Salvia, Crema |
 | **Movimento** | Eco, Fluido |
 | **Complicazioni** | Sinistra, destra e in basso, tutte sostituibili |
 
-Effetto, layout e font danno **18 stili diversi**, ognuno disponibile in 7 colori.
+Effetto, seta, layout e font danno **33 stili diversi**, ognuno disponibile in 7 colori.
 
 ## Effetti
 
 ![Confronto tra l'effetto Luce e l'effetto Trama](docs/effetti.jpg)
 
+- **Luce**: riflessi colorati che passano sotto i fili di seta.
+- **Trama**: segmenti che si accendono del colore che scorre sotto di loro.
+
 L'effetto cambia anche gli archi: continui e sfumati in Luce, a trattini in Trama.
+
+## Seta
+
+![La stessa schermata con la Seta attiva e disattivata](docs/seta.jpg)
+
+Al buio i fili sono bianchi e quasi trasparenti. Dove passa la luce si accendono, ciascuno con un piccolo alone del suo colore, e dove si incrociano diventano più vivi.
 
 ## Layout
 
@@ -27,7 +37,7 @@ L'effetto cambia anche gli archi: continui e sfumati in Luce, a trattini in Tram
 
 ## Font
 
-![Le cifre in Rubik, Nunito, Tilt Neon e Unbounded](docs/font.jpg)
+![Le cifre in Rubik, Nunito, Nunito pieno, Tilt Neon e Unbounded](docs/font.jpg)
 
 Il font riguarda solo l'ora, quindi non ha effetto nel layout Analogico.
 
@@ -37,27 +47,20 @@ Il font riguarda solo l'ora, quindi non ha effetto nel layout Analogico.
 
 ## Tutte le combinazioni
 
-![I nove stili con effetto Luce](docs/combinazioni_luce.jpg)
+![Gli undici stili con effetto Luce e Seta attiva](docs/combinazioni_luce.jpg)
 
-![I nove stili con effetto Trama](docs/combinazioni_trama.jpg)
+![Gli undici stili con effetto Trama](docs/combinazioni_trama.jpg)
 
 ## Movimento e always-on
 
 ![Eco, Fluido e always-on a confronto](docs/movimento.jpg)
 
 - **Eco** (predefinito): a riposo l'immagine resta ferma.
-- **Fluido**: la trama segue il polso. Nei layout Misto e Analogico compare anche la lancetta dei secondi.
+- **Fluido**: i colori scorrono verso il lato più basso del polso, come un liquido, mentre seta e segmenti restano fermi. Nei layout Misto e Analogico compare anche la lancetta dei secondi.
 - **Always-on**: solo contorni sottili, che si spostano di qualche pixel per proteggere lo schermo OLED.
 - **Risveglio**: la luce ruota in posizione in circa mezzo secondo.
 
-Misure su Pixel Watch 5, effetto Luce, 4 secondi a schermo acceso:
-
-| | Eco | Fluido |
-|---|---|---|
-| Fotogrammi disegnati | 0 | 61 |
-| Uso di un core del processore | circa 1,5% | circa 33% |
-
-È una prova breve e riguarda solo il processore, non la durata della batteria.
+Eco è la scelta per far durare la batteria. Nella versione 0.1, con l'effetto Luce, in 4 secondi a schermo acceso ha disegnato 0 fotogrammi, contro i 61 di Fluido, che usava circa un terzo di un core del processore. Con la seta e le nuove luci Fluido consuma probabilmente di più: la versione attuale non è ancora stata misurata, e nemmeno la durata della batteria.
 
 ## Com'è fatta
 
@@ -94,9 +97,9 @@ Un pacchetto compilato da te ha una firma diversa: per passare dall'uno all'altr
 
 | Script | Cosa fa |
 |---|---|
-| `tools/make_assets.py` | Genera cifre, lancette, luce e trama |
+| `tools/make_assets.py` | Genera cifre, lancette, luce, trama e seta |
 | `tools/make_xml.py` | Scrive la watchface |
-| `tools/make_preview.py` | Disegna l'anteprima a partire dalla watchface |
+| `tools/make_preview.py` | Disegna l'anteprima e le icone delle opzioni a partire dalla watchface |
 | `tools/infographics/faces.py` | Prepara le schermate per le infografiche |
 | `tools/infographics/render.py` | Crea le infografiche 3D con Blender |
 
