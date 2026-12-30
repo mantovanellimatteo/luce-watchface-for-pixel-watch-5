@@ -12,6 +12,7 @@ OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 FONTS = ["rubik", "nunito", "nunito_solid", "tilt", "unbounded"]
 STYLES = [(e, l, f) for e in ("none", "rugiada", "silk") for l, f in [("mixed", f) for f in FONTS] + [("digital", f) for f in FONTS] + [("analog", "rubik")]]
 JOBS = [(f"{e}_{l}_{f}_{p}", dict(effect=e, layout=l, font=f, palette=p)) for e, l, f in STYLES for p in ["canyon"]]
+JOBS += [(f"day_{n}", dict(layout="digital", font="nunito", h=h, m=m)) for n, h, m in (("alba", 6, 45), ("mezzogiorno", 12, 30), ("tramonto", 18, 50), ("notte", 23, 20))]
 JOBS += [("fluid_digital", dict(layout="digital", motion="fluid", tilt=(50, 45)))]
 JOBS += [(f"aod_{l}", dict(layout=l, ambient=True, palette="canyon")) for l in ("digital",)]
 

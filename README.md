@@ -10,6 +10,7 @@ Una watchface luminosa ed essenziale per Pixel Watch 5: la luce scorre dietro l'
 | **Layout** | Misto, Analogico, Digitale |
 | **Font delle cifre** | Rubik, Nunito, Nunito pieno, Tilt Neon, Unbounded |
 | **Colore** | Cañón, Azzurro, Lime, Viola, Rosa, Salvia, Crema |
+| **Luce del giorno** | Attiva, spenta |
 | **Movimento** | Eco, Fluido |
 | **Complicazioni** | Sinistra, destra e in basso, tutte sostituibili |
 
@@ -41,6 +42,12 @@ Il font riguarda solo l'ora, quindi non ha effetto nel layout Analogico.
 
 ![Un orologio e le sette palette come cerchi di colore](docs/palette.jpg)
 
+## Luce del giorno
+
+![La stessa watchface all'alba, a mezzogiorno, al tramonto e di notte](docs/luce_del_giorno.jpg)
+
+Con **Luce del giorno**, attiva all'inizio, la luce cambia posizione e colore con le ore: ambra all'alba, chiara a mezzogiorno, arancio al tramonto e blu di notte, sempre insieme al colore che hai scelto. Gli orari sono fissi e non seguono alba e tramonto del luogo in cui ti trovi. Se la spegni, restano solo i colori della palette.
+
 ## Tutte le combinazioni
 
 ![Gli undici stili senza effetto](docs/combinazioni_niente.jpg)
@@ -56,9 +63,10 @@ Il font riguarda solo l'ora, quindi non ha effetto nel layout Analogico.
 - **Eco** (predefinito): a riposo l'immagine resta ferma.
 - **Fluido**: i colori scorrono verso il lato più basso del polso, come un liquido, mentre seta e gocce restano ferme. Nei layout Misto e Analogico compare anche la lancetta dei secondi.
 - **Always-on**: solo contorni sottili, che si spostano di qualche pixel per proteggere lo schermo OLED.
-- **Risveglio**: la luce ruota in posizione in circa mezzo secondo.
+- **Risveglio**: il quadrante si accende a strati. Prima l'ora, poi lancette, archi e complicazioni, infine la luce, in poco più di due secondi.
+- **Riposo**: la luce si spegne per prima e l'ora per ultima, in circa mezzo secondo.
 
-Eco è la scelta per far durare la batteria. Nella versione 0.1 in 4 secondi a schermo acceso ha disegnato 0 fotogrammi, contro i 61 di Fluido, che usava circa un terzo di un core del processore. Con la seta e le nuove luci Fluido consuma probabilmente di più: la versione attuale non è ancora stata misurata, e nemmeno la durata della batteria.
+Eco è la scelta per far durare la batteria: finita l'accensione, nella versione 0.6 non ha disegnato alcun fotogramma nei 3-4 secondi misurati, in Analogico e Digitale. Fluido invece ridisegna di continuo e consuma di più. Il consumo di questa versione e la durata della batteria non sono ancora stati misurati.
 
 ## Com'è fatta
 
@@ -97,7 +105,7 @@ Un pacchetto compilato da te ha una firma diversa: per passare dall'uno all'altr
 
 | Script | Cosa fa |
 |---|---|
-| `tools/make_assets.py` | Genera cifre, lancette, luce, seta e gocce |
+| `tools/make_assets.py` | Genera cifre, lancette, luce, sole, seta e gocce |
 | `tools/make_xml.py` | Scrive la watchface |
 | `tools/make_preview.py` | Disegna l'anteprima e le icone delle opzioni a partire dalla watchface |
 | `bundle.sh` | Crea il pacchetto per il Play Store (serve una propria chiave di firma) |

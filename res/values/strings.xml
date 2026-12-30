@@ -29,4 +29,5 @@
     <string name="font_nunito_solid">Nunito solid</string>
     <string name="effect_none">None</string>
     <string name="effect_silk">Silk</string>
+    <string name="daylight">Daylight</string>
 </resources>

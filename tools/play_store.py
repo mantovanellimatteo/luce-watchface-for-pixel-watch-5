@@ -7,7 +7,7 @@ import make_preview as mp
 OUT = Path(sys.argv[1])
 LANG = {"it-IT": ("mar", "Riunione"), "en-US": ("Tue", "Meeting")}
 SHOTS = [dict(), dict(layout="digital", palette="cyan"), dict(effect="rugiada", layout="digital", font="nunito_solid"), dict(layout="analog", palette="lime"),
-         dict(layout="digital", font="nunito_solid", palette="violet"), dict(palette="sage", font="nunito_solid"), dict(effect="none", layout="digital", font="tilt", palette="rose"), dict(layout="digital", ambient=True)]
+         dict(layout="digital", font="nunito", h=18, m=50), dict(palette="sage", font="nunito_solid"), dict(effect="none", layout="digital", font="tilt", palette="rose"), dict(layout="digital", ambient=True)]
 def shot(j):
     lang, i, cfg = j; mp.SAMPLE.update(zip(("day", "event"), LANG[lang]))
     return lang, i, mp.pic(mp.Face(**cfg).render()).convert("RGB")

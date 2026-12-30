@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Luce</string>
+    <string name="palette">Colore</string>
+    <string name="palette_canyon">Cañón</string>
+    <string name="motion">Movimento</string>
+    <string name="motion_eco">Eco</string>
+    <string name="motion_fluid">Fluido</string>
+    <string name="slot_left">Sinistra</string>
+    <string name="slot_right">Destra</string>
+    <string name="slot_bottom">Basso</string>
+    <string name="palette_cyan">Azzurro</string>
+    <string name="palette_lime">Lime</string>
+    <string name="palette_violet">Viola</string>
+    <string name="palette_rose">Rosa</string>
+    <string name="palette_sage">Salvia</string>
+    <string name="palette_cream">Crema</string>
+    <string name="effect">Effetto</string>
+    <string name="effect_rugiada">Rugiada</string>
+    <string name="layout">Layout</string>
+    <string name="layout_mixed">Misto</string>
+    <string name="layout_analog">Analogico</string>
+    <string name="layout_digital">Digitale</string>
+    <string name="font">Font delle cifre</string>
+    <string name="font_rubik">Rubik</string>
+    <string name="font_nunito">Nunito</string>
+    <string name="font_tilt">Tilt Neon</string>
+    <string name="font_unbounded">Unbounded</string>
+    <string name="font_nunito_solid">Nunito pieno</string>
+    <string name="effect_none">Niente</string>
+    <string name="effect_silk">Seta</string>
+    <string name="daylight">Luce del giorno</string>
+</resources>

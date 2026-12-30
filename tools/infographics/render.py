@@ -142,6 +142,11 @@ def palette():
         swatch(k, h, m, (x, y, z), x / 11.5)
         caption(x, NAMES[k], size=.24, y=y - .45, z=z - .88)
 
+def luce_del_giorno():
+    stage((0, -13, 2.5), (0, 0, 2.4), 48, "FFB45A", "3F55FF"); title("Luce del giorno", "La luce gira e cambia colore con le ore", 4.75)
+    for i, (f, n, d) in enumerate((("alba", "Alba", "Ambra, dal basso"), ("mezzogiorno", "Mezzogiorno", "Chiara, dall'alto"), ("tramonto", "Tramonto", "Arancio, dal basso"), ("notte", "Notte", "Blu, dall'alto"))):
+        x = (i - 1.5) * 2.75; watch("day_" + f, (x, .15 * abs(i - 1.5), 2.0), -x * 5, 8, 0, 1.03); caption(x, n, d, size=.32)
+
 def movimento():
     stage((0, -12.2, 2.5), (0, 0, 2.4), 48); title("Eco, Fluido e always-on", "Pensata per consumare poco", 4.75, size=.62)
     for x, f, n, d, r in ((-3.7, F("silk", "digital"), "Eco", "Immagine ferma a riposo", 0), (0, "fluid_digital", "Fluido", "I colori scorrono con il polso", -32), (3.7, "aod_digital", "Always-on", "Solo contorni, anti burn-in", 0)):
@@ -184,7 +189,7 @@ def play():
     stage((0, -11.5, 2.5), (0, 0, 2.3), 50); text("Luce", (-3.15, 0, 1.95), 1.6, "title", emit=.75, depth=.08)
     watch(F("silk", "digital"), (4.3, 1.2, 2.2), 22, 6, 0, 1.15); watch(F("silk"), (1.45, -.6, 2.2), 6, 7, 0, 1.45)
 
-SCENES = dict(play=play, telegram=telegram, hero=hero, effetti=effetti, layout=layout, font=font, palette=palette, movimento=movimento, livelli=livelli,
+SCENES = dict(play=play, telegram=telegram, hero=hero, effetti=effetti, layout=layout, font=font, palette=palette, luce_del_giorno=luce_del_giorno, movimento=movimento, livelli=livelli,
               combinazioni_niente=lambda: combinazioni("none", "Niente"), combinazioni_seta=lambda: combinazioni("silk", "Seta"), combinazioni_rugiada=lambda: combinazioni("rugiada", "Rugiada"))
 for n, f in SCENES.items():
     if ONLY and n not in ONLY: continue

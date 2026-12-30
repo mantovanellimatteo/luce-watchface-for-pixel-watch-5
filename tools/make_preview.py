@@ -17,15 +17,33 @@ yy, xx = np.mgrid[0:N, 0:N] + .5
 DISC = np.hypot(xx - 225, yy - 225) <= 225
 
 SAMPLE = {"day": "mar", "event": "Riunione"}      # dati di esempio, cambiati per le immagini in inglese
+@lru_cache(None)
+def ternary(e):
+    """Da (a ? b : c) alla forma di Python, anche annidata."""
+    def cut(t, ch):
+        d = 0
+        for i, q in enumerate(t):
+            d += (q == "(") - (q == ")")
+            if q == ch and d == 0: return i
+        return -1
+    i = cut(e, "?")
+    if i >= 0: j = i + cut(e[i:], ":"); return f"({ternary(e[i + 1:j].strip())}) if ({ternary(e[:i].strip())}) else ({ternary(e[j + 1:].strip())})"
+    out, i = "", 0
+    while i < len(e):
+        if e[i] == "(":
+            d, j = 1, i + 1
+            while d: d += (e[j] == "(") - (e[j] == ")"); j += 1
+            out += "(" + ternary(e[i + 1:j - 1]) + ")"; i = j
+        else: out += e[i]; i += 1
+    return out
 class Face:
-    def __init__(s, h=10, m=9, sec=32, ambient=False, tilt=(0, 0), **cfg):
-        s.cfg = {**CFG, **cfg}; s.amb = ambient; s.h, s.m, s.sec = h, m, sec; s.ref = {}
-        s.src = {"HOUR_0_11": h % 12, "MINUTE": m, "HOUR_0_23": h, "HOUR_1_12": h % 12 or 12, "IS_24_HOUR_MODE": 1, "BATTERY_PERCENT": 78, "STEP_PERCENT": 64, "DAY_OF_WEEK_S": SAMPLE["day"], "DAY": 29, "ACCELEROMETER_X": 9.8 * math.sin(math.radians(tilt[0])), "ACCELEROMETER_Y": 9.8 * math.sin(math.radians(tilt[1])), "REFERENCE.wake": 0,
+    def __init__(s, h=10, m=9, sec=32, ambient=False, tilt=(0, 0), wake=None, ahead=None, **cfg):
+        wake = (0 if ambient else 1) if wake is None else wake; ahead = wake if ahead is None else ahead
+        s.cfg = {**CFG, **cfg}; s.rest = 1 - wake; s.h, s.m, s.sec = h, m, sec; s.ref = {}
+        s.src = {"HOUR_0_11": h % 12, "MINUTE": m, "HOUR_0_23": h, "HOUR_1_12": h % 12 or 12, "IS_24_HOUR_MODE": 1, "BATTERY_PERCENT": 78, "STEP_PERCENT": 64, "DAY_OF_WEEK_S": SAMPLE["day"], "DAY": 29, "ACCELEROMETER_X": 9.8 * math.sin(math.radians(tilt[0])), "ACCELEROMETER_Y": 9.8 * math.sin(math.radians(tilt[1])), "REFERENCE.wake": -90 * (1 - wake), "REFERENCE.ahead": -90 * (1 - ahead),
                  "COMPLICATION.RANGED_VALUE_VALUE": 28, "COMPLICATION.RANGED_VALUE_MIN": 19, "COMPLICATION.RANGED_VALUE_MAX": 31}
     def ev(s, e):
-        t = re.fullmatch(r"\((.+?) >= (.+?) \? (.+?) : (.+)\)", e)
-        if t: a, b, c, d = map(s.ev, t.groups()); return c if a >= b else d
-        e = re.sub(r"\((\[\w+\]) \? (\S+) : ([^()]+)\)", r"(\2 if \1 else \3)", e)
+        e = ternary(e)
         e = re.sub(r"\[([\w.]+)\]", lambda k: repr(s.src[k[1]]), e)
         return eval(e, {"__builtins__": {}}, dict(clamp=lambda v, a, b: min(max(v, a), b), round=lambda v: math.floor(v + .5), floor=math.floor, numberFormat=lambda f, v: str(int(v)), sin=math.sin, cos=math.cos, rad=math.radians))
     def color(s, c):
@@ -38,8 +56,10 @@ class Face:
         for t in e.findall("Gyro"):
             for k in ("x", "y", "angle"):
                 if t.get(k): a[k] = float(a.get(k, 0)) + s.ev(t.get(k))
-        if s.amb:
-            for t in e.findall("Variant"): a[t.get("target")] = s.ev(t.get("value"))
+        if s.rest:                                    # 0 sveglio, 1 a riposo, in mezzo la transizione
+            for t in e.findall("Variant"):
+                k = t.get("target"); d, o = float(t.get("duration", 1)), float(t.get("startOffset", 0)); u = min(1, max(0, (s.rest - o) / d))
+                a[k] = float(a.get(k, 255 if k == "alpha" else 0)) * (1 - u) + s.ev(t.get("value")) * u
         return a
     @staticmethod
     def blend(b, l, mode="SRC_OVER", op=1.):
@@ -83,7 +103,7 @@ class Face:
         return s.put(im, ox + int(a["x"]), oy + int(a["y"]), w, h)
     def node(s, e, b, ox=0, oy=0, comp=None):
         t = e.tag; a = s.attrs(e); comp = comp or {}
-        if t == "ListConfiguration":
+        if t in ("ListConfiguration", "BooleanConfiguration"):
             for o in e:
                 if o.get("id") == s.cfg[e.get("id")]:
                     for c in o: b = s.node(c, b, ox, oy, comp)

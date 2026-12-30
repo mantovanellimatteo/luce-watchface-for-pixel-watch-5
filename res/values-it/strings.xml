@@ -29,4 +29,5 @@
     <string name="font_nunito_solid">Nunito pieno</string>
     <string name="effect_none">Niente</string>
     <string name="effect_silk">Seta</string>
+    <string name="daylight">Luce del giorno</string>
 </resources>

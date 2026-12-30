@@ -39,10 +39,9 @@ def hand(name, length, width, sign, w=80):
     seg = lambda cx, y0, y1: np.hypot(x - cx, y - np.clip(y, y0, y1))
     cov = lambda d: np.clip(.5 - d * SS, 0, 1)
     core = np.where(x > 0, .85 * np.exp(-x / (5 * K)) * np.exp(-np.maximum(0, y - length) / (7 * K)) * smooth(y / 14), 0)
-    body = cov(seg(-width / 2, 0, length) - width / 2)
     edge = cov(seg(0, 11, length + 1) - .95)
     a = np.zeros((h, W)); c = np.zeros((h, W))
-    for cv, col in ((core, 1.), (body, 0.), (edge, 1.)):
+    for cv, col in ((core, 1.), (edge, 1.)):
         na = cv + a * (1 - cv)
         c = np.where(na > 0, (cv * col + c * a * (1 - cv)) / np.maximum(na, 1e-6), 0); a = na
     f = lambda m: m.reshape(N, SS, w, SS).mean((1, 3))
@@ -135,14 +134,17 @@ save("blob", smooth(1 - np.hypot(bx, by) / (.82 + .1 * np.sin(2 * t_ + .5) + .07
 
 # --- lancette ---------------------------------------------------------------
 def baton(name, length, half, tail=20, w=40):
-    """Lancetta intera: alone nero, bordo chiaro (name) e anima colorata (name_core)."""
+    """Lancetta di sola luce: bagliore bianco di pochi pixel (name), barra piena (name_core), nessun bordo."""
     y, x = (np.mgrid[0:N * SS, 0:w * SS] + .5) / SS; x = x - w / 2; y = N / 2 - y
     d = np.hypot(x, y - np.clip(y, half - tail, length - half)) - half
-    f = lambda m: m.reshape(N, SS, w, SS).mean((1, 3)); cov = lambda e: np.clip(.5 - e * SS, 0, 1)
-    A = f(np.maximum(cov(d), .85 * smooth(1 - d / 5))); C = np.where(A > 0, f(cov(np.maximum(d, -d - 2.6))) / np.maximum(A, 1e-6), 0).clip(0, 1)
-    Image.fromarray(np.round(np.dstack([C, C, C, A]) * 255).astype(np.uint8)).save(OUT / f"{name}.png", optimize=True)
-    save(name + "_core", f(cov(d + 2.6)))
-baton("baton_hour", LEN_H + 4, 8.5); baton("baton_minute", LEN_M + 6, 6)
+    m = np.clip(.5 - d * SS, 0, 1).reshape(N, SS, w, SS).mean((1, 3))
+    save(name, .75 * gaussian_filter(m, 1.8)); save(name + "_core", m); return m
+baton("baton_hour", LEN_H + 4, 8.5)
+save("baton_shade", np.clip(.95 * gaussian_filter(baton("baton_minute", LEN_M + 6, 6), 4.5), 0, .62))      # ombra dei minuti, usata solo sopra le ore
+
+# --- Luce del giorno: il sole e il suo controluce ----------------------------
+sun = np.hypot(sx, sy) * 200
+save("sun", np.exp(-1.7 * (sun / 250) ** 2) * (1 - smooth((sun - 285) / 34))); save("sun_core", .45 * np.exp(-7 * (sun / 250) ** 2))
 
 # --- layout analogico -------------------------------------------------------
 def pill(name, y0, y1, half, stroke, fill, w=40):
@@ -165,7 +167,7 @@ save("silk_bloom", np.clip(.6 * ab + .7 * gaussian_filter(ab, 2.2 * K) + .45 * g
 save("silk_core", np.clip(.42 * ab + .75 * knot + .5 * gaussian_filter(knot, 1.8 * K), 0, 1) * fade)       # cuore chiaro: gli incroci sono i punti piu' accesi
 save("waves", 1 - np.maximum(silk(1, 2), silk(-1, 2)), (0, 0, 0))       # velo per Luce digitale: la luce passa dalle onde
 for p, font, weight in (("", "Rubik", 700), ("n", "Nunito", 800), ("u", "Unbounded", 700)):
-    print(font, digits(p + "d", font, weight, 2.8), digits(p + "a", font, weight, 2.2))
+    print(font, digits(p + "d", font, weight, 2.8), digits(p + "a", font, weight, 2.2), digits(p + "s", font, weight, 0))
 print("Nunito pieno", digits("fd", "Nunito", 800, 0))                  # nell'always-on usa il contorno
 print("TiltNeon", digits("td", "TiltNeon", None, 0), digits("ta", "TiltNeon", None, 0, 4))
 for p in ("", "n", "f", "t", "u"): halo(p + "g", p + "d")
